@@ -1,54 +1,36 @@
-# ANSTAT Case Studies & Portfolio Evidence
+# ANSTAT Case Studies & Partnerships
 
-> Documented commercial client engagements and internal engineering demonstrations delivered by ANSTAT across custom software development, applied AI, commercial videography, and growth marketing.
+> Verified strategic partnerships, workflow automation projects, custom software platforms, and commercial growth engagements delivered by ANSTAT.
 
-## 1. UK GradLink Admissions Platform
-- **Client**: UK GradLink
-- **Industry**: International Higher Education & Admissions
-- **Challenge**: Manual document verification, fragmented applicant emails, and slow processing times creating applicant drop-off during peak intake cycles.
-- **Solution**: Developed a centralized admissions platform with role-based access, document processing, and real-time applicant status tracking.
-- **Technologies**: React, Vite, Node.js, PostgreSQL, Tailwind CSS
-- **Outcome**: Eliminated manual verification bottlenecks and provided international applicants with real-time application transparency.
+## 1. Mapo Spatial | Official Consulting & Automation Partnership
+- **Client**: Mapo Spatial ([https://mapospatial.com/](https://mapospatial.com/))
+- **Positioning**: ANSTAT is the Official Consulting & Automation Partner for Mapo Spatial.
+- **Industry**: Geospatial Intelligence, GIS, Scan-to-BIM, Reality Capture & Digital Engineering
+- **Scope**: Intersection of business consulting, operational improvement, automation, engineering and technology implementation, and business process optimization.
+- **Case Study URL**: [https://anstat.co.in/case-studies/mapo-spatial](https://anstat.co.in/case-studies/mapo-spatial)
 
-## 2. LVBL Digital Commerce & Infrastructure
-- **Client**: LVBL
-- **Industry**: Lifestyle & Digital Commerce
-- **Challenge**: Disconnected product catalogs, high customer acquisition costs, and poor mobile checkout conversion rates.
-- **Solution**: Engineered a responsive storefront, centralized inventory synchronization, and configured multi-channel acquisition funnels.
-- **Technologies**: React, Node.js, Commerce APIs, Meta Ads, GA4
-- **Outcome**: Streamlined product purchasing flow and delivered measurable improvements in customer acquisition efficiency.
+## 2. Scoopful | Sales & Outreach Automation
+- **Client**: Scoopful ([https://scoopful.in/](https://scoopful.in/))
+- **Industry**: Food & Beverage / Handcrafted Ice Cream
+- **Scope**: Automated sales and outreach workflows across B2B partnership channels (cafés, HORECA, distributors, events, franchises), structured prospect segmentation, and pipeline visibility.
+- **Case Study URL**: [https://anstat.co.in/case-studies/scoopful](https://anstat.co.in/case-studies/scoopful)
 
-## 3. Universal PU College Ramanagara
-- **Client**: Universal PU College
-- **Domain**: upuc.in
-- **Industry**: Higher Secondary Education
-- **Challenge**: Lack of authoritative online admissions presence resulting in dependency on third-party educational brokers.
-- **Solution**: Engineered an institutional admissions platform, campus facility showcase, and automated student lead inquiry routing.
-- **Technologies**: React, Vite, Tailwind CSS, Institutional Lead Routing
-- **Outcome**: Established direct inbound student enrollment inquiries and strengthened regional institutional authority.
+## 3. Dusk Enterprise Digital Platform
+- **Client**: Dusk Enterprise ([https://duskenterprise.com/](https://duskenterprise.com/))
+- **Case Study URL**: [https://anstat.co.in/case-studies/dusk-enterprise](https://anstat.co.in/case-studies/dusk-enterprise)
 
-## 4. Coastal Catch Co. Commercial Videography
-- **Client**: Coastal Catch Co.
-- **Industry**: Food & Beverage Distribution
-- **Challenge**: Limited B2B wholesale brand awareness and reliance on offline sales reps in regional distribution markets.
-- **Solution**: Produced cinema-grade 4K commercial videos and built targeted B2B digital acquisition funnels.
-- **Technologies**: Cinema 4K Videography, Meta & Google Ads, Custom Landing Pages
-- **Outcome**: Generated direct inbound inquiries from regional restaurant and retail purchasing managers.
+## 4. Universal PU College Admissions Portal
+- **Client**: Universal PU College ([https://upuc.in/](https://upuc.in/))
+- **Case Study URL**: [https://anstat.co.in/case-studies/universal-pu-college](https://anstat.co.in/case-studies/universal-pu-college)
 
-## 5. NEB Real Estate Agency
-- **Client**: NEB Real Estate
-- **Industry**: Real Estate & Commercial Land
-- **Challenge**: High competition for premium property listings in Karnataka and inefficient ad spend on unqualified leads.
-- **Solution**: Formulated brand positioning, designed high-end sales collateral, and launched targeted performance marketing funnels.
-- **Technologies**: Brand Identity, Video Creatives, Lead Qualification Funnels
-- **Outcome**: Generated a consistent pipeline of qualified commercial property consultations.
+## 5. UK GradLink Admissions Platform
+- **Case Study URL**: [https://anstat.co.in/case-studies/uk-gradlink](https://anstat.co.in/case-studies/uk-gradlink)
 
-## 6. Dusk Enterprise Digital Platform
-- **Client**: Dusk Enterprise
-- **Domain**: duskenterprise.com
-- **Industry**: Software Studio, SaaS & Interactive 3D Platforms
-- **Challenge**: Independent software studio needed an authoritative digital showcase for its flagship 3D Menu platform and mobile applications.
-- **Solution**: Built an interactive showcase platform with performance optimization, technical SEO, and conversion-focused product demonstration funnels.
-- **Technologies**: React, Vite, Tailwind CSS, Interactive Architecture, Technical SEO
-- **Outcome**: Established global product credibility and strengthened investor and partner demonstrations.
+## 6. LVBL Digital Commerce & Infrastructure
+- **Case Study URL**: [https://anstat.co.in/case-studies/lvbl](https://anstat.co.in/case-studies/lvbl)
 
+## 7. Coastal Catch Co. Commercial Videography & Funnel
+- **Case Study URL**: [https://anstat.co.in/case-studies/coastal-catch](https://anstat.co.in/case-studies/coastal-catch)
+
+## 8. NEB Agency Inbound Portal
+- **Case Study URL**: [https://anstat.co.in/case-studies/neb-agency](https://anstat.co.in/case-studies/neb-agency)

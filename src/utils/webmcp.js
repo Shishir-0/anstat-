@@ -91,6 +91,22 @@ export const ANSTAT_COMPANY_DATA = {
   ],
   caseStudies: [
     {
+      client: "Mapo Spatial",
+      industry: "Geospatial Intelligence, GIS, BIM & Digital Engineering",
+      domain: "mapospatial.com",
+      url: "https://anstat.co.in/case-studies/mapo-spatial",
+      summary: "ANSTAT is the Official Consulting & Automation Partner for Mapo Spatial across business consulting, operational improvement, workflow automation, engineering implementation, and business process optimization.",
+      techStack: "Business Consulting, Process Optimization, Workflow Automation, Engineering Implementation"
+    },
+    {
+      client: "Scoopful",
+      industry: "Food & Beverage / Handcrafted Ice Cream",
+      domain: "scoopful.in",
+      url: "https://anstat.co.in/case-studies/scoopful",
+      summary: "Automated B2B sales and outreach workflows for Bengaluru's handcrafted ice cream brand across partner acquisition channels.",
+      techStack: "Sales Automation, Outreach Automation, Workflow Design, Lead Qualification"
+    },
+    {
       client: "UK GradLink",
       industry: "Education & Admissions",
       url: "https://anstat.co.in/case-studies",

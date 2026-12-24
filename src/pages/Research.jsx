@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import Breadcrumbs from "../components/Breadcrumbs";
 
 export default function Research() {
   const [copiedBib, setCopiedBib] = useState(false);
@@ -92,7 +93,7 @@ export default function Research() {
               }
             },
             "datePublished": "2026-04-26",
-            "dateModified": "2026-10-11",
+            "dateModified": "2026-12-24",
             "mainEntityOfPage": {
               "@type": "WebPage",
               "@id": "https://anstat.co.in/research/ai-startup-architecture"
@@ -110,6 +111,12 @@ export default function Research() {
                   "@type": "ListItem",
                   "position": 2,
                   "name": "Research",
+                  "item": "https://anstat.co.in/research"
+                },
+                {
+                  "@type": "ListItem",
+                  "position": 3,
+                  "name": "The Architecture of Scalable AI Startups",
                   "item": "https://anstat.co.in/research/ai-startup-architecture"
                 }
               ]
@@ -122,6 +129,13 @@ export default function Research() {
 
       <main className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
+          <Breadcrumbs
+            items={[
+              { label: "Home", to: "/" },
+              { label: "Research", to: "/research" },
+              { label: "Scalable AI Startups" },
+            ]}
+          />
           {/* Header */}
           <header className="text-center mb-16 border-b border-[#E1E9E2] pb-14">
             <div className="badge-emerald mb-4">

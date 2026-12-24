@@ -9,13 +9,15 @@ export default function ResearchTeaser() {
           <div className="max-w-2xl">
             <div className="badge-emerald mb-3">Technical Insights</div>
             <h2 className="text-3xl sm:text-5xl font-extrabold text-[#18372A] tracking-tight">
-              ANSTAT Research & Architecture
+              ANSTAT Research &amp; Architecture
             </h2>
           </div>
-          <p className="text-base text-[#435149] max-w-md">
-            Our engineering reports analyze emerging AI economic paradigms,
-            autonomous agent lifecycles, and scalable software systems.
-          </p>
+          <Link
+            to="/research"
+            className="text-sm font-bold text-[#16804A] hover:underline"
+          >
+            Explore All Research &amp; Guides →
+          </Link>
         </div>
 
         <motion.div
@@ -52,7 +54,7 @@ export default function ResearchTeaser() {
                 </div>
 
                 <h3 className="text-2xl sm:text-3xl font-bold text-[#18372A] mb-4 group-hover:text-[#16804A] transition-colors">
-                  The Architecture of Scalable AI Systems: Lifecycle & Execution
+                  The Architecture of Scalable AI Systems: Lifecycle &amp; Execution
                 </h3>
 
                 <p className="text-sm sm:text-base text-[#435149] mb-6 leading-relaxed">
@@ -67,6 +69,7 @@ export default function ResearchTeaser() {
                     className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform"
                     viewBox="0 0 20 20"
                     fill="currentColor"
+                    aria-hidden="true"
                   >
                     <path
                       fillRule="evenodd"

@@ -25,6 +25,8 @@ const PII_DENYLIST = new Set([
   "notes",
   "query",
   "comments",
+  "description",
+  "company",
 ]);
 
 /**
@@ -39,6 +41,9 @@ const sanitizeParams = (params = {}) => {
   }
   return clean;
 };
+
+const getCurrentPath = () =>
+  typeof window !== "undefined" ? window.location.pathname : "";
 
 /**
  * Core event dispatcher
@@ -70,7 +75,6 @@ export const trackEvent = (eventName, rawParams = {}) => {
       window.gtag("event", eventName, params);
     }
 
-    // 3. Development logging for verification
     if (import.meta.env.DEV) {
       console.debug(`[ANSTAT Analytics] Event: ${eventName}`, payload);
     }
@@ -82,80 +86,116 @@ export const trackEvent = (eventName, rawParams = {}) => {
 };
 
 /**
- * Standardized Conversion Event Dispatchers
+ * Standardized Conversion & Engagement Event Dispatchers
  */
 
-// Form submission attempt
+// Fired once when a visitor begins interacting with an enquiry form
+export const trackFormStart = (formSource = "enquiry_form") => {
+  trackEvent("contact_form_start", {
+    form_source: formSource,
+    page_path: getCurrentPath(),
+  });
+};
+
+// Fired when a validated enquiry submission is attempted
 export const trackFormSubmit = ({ division, timeline, budget } = {}) => {
   trackEvent("contact_form_submit", {
     service_division: division || "unspecified",
     timeline: timeline || "unspecified",
     budget_range: budget || "unspecified",
-    page_location: typeof window !== "undefined" ? window.location.pathname : "",
+    page_path: getCurrentPath(),
   });
 };
 
-// Form submission confirmed success (Primary conversion event)
-export const trackFormSuccess = ({ division, method = "client_prepared" } = {}) => {
-  trackEvent("contact_form_success", {
-    service_division: division || "unspecified",
-    submission_method: method,
-    page_location: typeof window !== "undefined" ? window.location.pathname : "",
-  });
-};
-
-// GA4 Standard Lead Event (for standalone trigger mapping)
-export const trackGenerateLead = ({ division, method = "client_prepared", value = 0, currency = "INR" } = {}) => {
+// Primary lead conversion event: MUST only fire after genuine confirmed submission success
+export const trackGenerateLead = ({
+  division,
+  method = "server_relay",
+  value = 0,
+  currency = "INR",
+} = {}) => {
   trackEvent("generate_lead", {
     service_division: division || "unspecified",
     submission_method: method,
     value,
     currency,
-    page_location: typeof window !== "undefined" ? window.location.pathname : "",
+    page_path: getCurrentPath(),
   });
 };
 
-// WhatsApp engagement clicks
-export const trackWhatsAppClick = (source = "unknown") => {
-  trackEvent("whatsapp_click", {
-    click_source: source,
-    destination: "https://wa.me/919019731057",
-    page_location: typeof window !== "undefined" ? window.location.pathname : "",
+// Primary conversion CTA interactions (Discuss Your Project / Book a Consultation)
+export const trackPrimaryCtaClick = (ctaLocation = "unknown", ctaLabel = "Discuss Your Project") => {
+  trackEvent("primary_cta_click", {
+    cta_location: ctaLocation,
+    cta_label: ctaLabel,
+    page_path: getCurrentPath(),
   });
 };
 
-// Direct email clicks
-export const trackEmailClick = (source = "unknown") => {
-  trackEvent("email_click", {
-    click_source: source,
-    destination: "connect@anstat.co.in",
-    page_location: typeof window !== "undefined" ? window.location.pathname : "",
-  });
+// Backward-compatible alias for consultation CTA clicks
+export const trackConsultationClick = (source = "unknown", label = "Discuss Your Project") => {
+  trackPrimaryCtaClick(source, label);
 };
 
-// Phone call clicks
-export const trackPhoneClick = (source = "unknown") => {
-  trackEvent("phone_click", {
-    click_source: source,
+// Phone CTA interaction
+export const trackPhoneClick = (ctaLocation = "unknown") => {
+  trackEvent("click_to_call", {
+    cta_location: ctaLocation,
     destination: "+919019731057",
-    page_location: typeof window !== "undefined" ? window.location.pathname : "",
+    page_path: getCurrentPath(),
   });
 };
 
-// Consultation / Discovery CTA clicks
-export const trackConsultationClick = (source = "unknown") => {
-  trackEvent("book_consultation", {
-    click_source: source,
-    action: "consultation_cta_click",
-    target_section: "#enquiry",
-    page_location: typeof window !== "undefined" ? window.location.pathname : "",
+// WhatsApp CTA interaction
+export const trackWhatsAppClick = (ctaLocation = "unknown") => {
+  trackEvent("click_whatsapp", {
+    cta_location: ctaLocation,
+    destination: "https://wa.me/919019731057",
+    page_path: getCurrentPath(),
+  });
+};
+
+// Email CTA interaction
+export const trackEmailClick = (ctaLocation = "unknown") => {
+  trackEvent("click_email", {
+    cta_location: ctaLocation,
+    destination: "connect@anstat.co.in",
+    page_path: getCurrentPath(),
+  });
+};
+
+// Case study view engagement
+export const trackCaseStudyView = (slug, clientName, source = "case_study_page") => {
+  trackEvent("case_study_view", {
+    case_study_slug: slug || "unknown",
+    client_name: clientName || "unknown",
+    view_source: source,
+    page_path: getCurrentPath(),
+  });
+};
+
+// OREN Marketplace outbound referral tracking
+export const trackOrenMarketplaceClick = (ctaLocation = "unknown", destination = "https://oren.anstat.co.in/") => {
+  trackEvent("oren_marketplace_click", {
+    cta_location: ctaLocation,
+    destination,
+    page_path: getCurrentPath(),
+  });
+};
+
+// Service page discovery view
+export const trackServicePageView = (serviceSlug, serviceName) => {
+  trackEvent("service_page_view", {
+    service_slug: serviceSlug || getCurrentPath(),
+    service_name: serviceName || "Service Page",
+    page_path: getCurrentPath(),
   });
 };
 
 // Single Page Application (SPA) virtual page view tracker
 export const trackPageView = ({ page_path, page_title, page_location } = {}) => {
   trackEvent("virtual_page_view", {
-    page_path: page_path || (typeof window !== "undefined" ? window.location.pathname : ""),
+    page_path: page_path || getCurrentPath(),
     page_title: page_title || (typeof document !== "undefined" ? document.title : ""),
     page_location: page_location || (typeof window !== "undefined" ? window.location.href : ""),
   });

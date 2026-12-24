@@ -4,29 +4,29 @@ import { Link } from "react-router-dom";
 const standards = [
   {
     title: "100% In-House Architecture & Engineering",
-    desc: "Every system is designed and built by our team, ensuring complete architectural control, security, and code quality.",
+    desc: "Every system is designed and built by our team, ensuring complete architectural control, security, and maintainable code quality.",
   },
   {
-    title: "End-to-End Technology & Media Synergy",
-    desc: "We bridge the gap between engineering and growth, delivering both the functional software and the creative media to drive adoption.",
+    title: "Consulting, Automation & Delivery Synergy",
+    desc: "We bridge business analysis, workflow automation, custom software engineering, and commercial distribution under one accountable team.",
   },
   {
     title: "Rigorous QA & Production Deployment",
-    desc: "Every release undergoes multi-device responsiveness testing, semantic accessibility audits, and performance optimization.",
+    desc: "Every release undergoes multi-device responsiveness testing, semantic accessibility audits, and Core Web Vitals performance checks.",
   },
   {
     title: "Documented Deliverables & Clear Ownership",
-    desc: "Clients retain full intellectual property rights to custom deliverables, comprehensive system documentation, and version-controlled repositories (third-party open-source packages remain under their respective licenses).",
+    desc: "Clients retain full intellectual property rights to custom deliverables, system documentation, and repositories upon milestone completion.",
   },
 ];
 
 const industries = [
+  "Geospatial & Engineering Services",
+  "Food & Beverage Brands",
   "Education & EdTech",
   "Lifestyle & Digital Commerce",
-  "Professional Services",
-  "Food & Beverage Supply",
-  "Real Estate & Property",
-  "Enterprise Operations",
+  "Software & SaaS Studios",
+  "Real Estate & Professional Services",
 ];
 
 export default function Credibility() {
@@ -36,11 +36,11 @@ export default function Credibility() {
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="badge-emerald mb-4">Delivery Commitments</div>
           <h2 className="text-3xl sm:text-5xl font-extrabold text-[#18372A] tracking-tight mb-5">
-            Engineering & Operational Standards
+            Engineering &amp; Operational Standards
           </h2>
           <p className="text-base sm:text-lg text-[#435149]">
-            We build sustainable technology and commercial pipelines. Our work is
-            guided by verifiable engineering practices and straightforward business commitments.
+            We build sustainable technology, automation, and commercial pipelines guided
+            by verifiable engineering practices and straightforward business terms.
           </p>
         </div>
 
@@ -52,11 +52,11 @@ export default function Credibility() {
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: idx * 0.1 }}
+              transition={{ duration: 0.4, delay: idx * 0.08 }}
               className="bg-white rounded-2xl border border-[#E1E9E2] p-8 shadow-xs flex items-start gap-4"
             >
               <div className="w-10 h-10 rounded-xl bg-[#E8F3EB] text-[#16804A] flex items-center justify-center border border-[#C4DFC9] flex-shrink-0 mt-0.5">
-                <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
+                <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                   <path
                     fillRule="evenodd"
                     d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -86,10 +86,14 @@ export default function Credibility() {
               <h3 className="text-2xl font-bold text-[#18372A] mb-3">
                 Experience Across Diverse Industry Workflows
               </h3>
-              <p className="text-sm text-[#435149] leading-relaxed">
-                We design systems that address sector-specific regulatory,
-                logistical, and commercial dynamics.
+              <p className="text-sm text-[#435149] leading-relaxed mb-4">
+                From serving as Official Consulting &amp; Automation Partner for Mapo Spatial
+                to automating sales outreach for Scoopful, we design systems around real
+                operational constraints.
               </p>
+              <Link to="/case-studies" className="text-xs font-bold text-[#16804A] hover:underline">
+                Explore Client Engagements →
+              </Link>
             </div>
 
             <div className="flex flex-wrap justify-center lg:justify-end gap-2.5 max-w-lg">

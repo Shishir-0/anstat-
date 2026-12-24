@@ -1,5 +1,11 @@
 import { Link } from "react-router-dom";
-import { trackEmailClick, trackPhoneClick } from "../utils/analytics";
+import {
+  trackEmailClick,
+  trackPhoneClick,
+  trackOrenMarketplaceClick,
+  trackPrimaryCtaClick,
+} from "../utils/analytics";
+import { OREN_URL } from "../data/oren";
 
 export default function Footer() {
   return (
@@ -24,10 +30,19 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-sm text-[#435149] max-w-sm leading-relaxed mb-6">
-              ANSTAT is an integrated technology and growth solutions company in Bengaluru.
-              We engineer custom software, applied artificial intelligence,
-              creative marketing campaigns, and operational business solutions
-              that deliver practical commercial outcomes.
+              ANSTAT is an integrated technology, AI, and business growth solutions
+              company in Bengaluru. We engineer custom software, workflow automation,
+              applied AI systems, and commercial growth pipelines—alongside our{" "}
+              <a
+                href={OREN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackOrenMarketplaceClick("footer_intro", OREN_URL)}
+                className="text-[#16804A] font-semibold hover:underline"
+              >
+                OREN AI Skills Marketplace
+              </a>
+              .
             </p>
             <div className="space-y-1.5 text-xs text-[#435149]">
               <div>
@@ -107,21 +122,33 @@ export default function Footer() {
                   to="/services"
                   className="text-xs font-bold text-[#16804A] hover:underline"
                 >
-                  All 24 Capabilities →
+                  All Capabilities →
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Company & Portfolio */}
+          {/* Company, Work & OREN */}
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#18372A] mb-4">
-              Company & Work
+              Work &amp; Ecosystem
             </h3>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/about" className="hover:text-[#16804A] transition-colors">
-                  About ANSTAT
+                <a
+                  href={OREN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackOrenMarketplaceClick("footer_nav", OREN_URL)}
+                  className="font-semibold text-[#16804A] hover:underline inline-flex items-center gap-1"
+                >
+                  <span>OREN Marketplace</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+              <li>
+                <Link to="/marketplace" className="hover:text-[#16804A] transition-colors">
+                  What is OREN?
                 </Link>
               </li>
               <li>
@@ -134,23 +161,36 @@ export default function Footer() {
               </li>
               <li>
                 <Link
-                  to="/research/ai-startup-architecture"
+                  to="/case-studies/mapo-spatial"
                   className="hover:text-[#16804A] transition-colors"
                 >
-                  Research & Architecture
-                </Link>
-              </li>
-              <li>
-                <Link to="/faq" className="hover:text-[#16804A] transition-colors">
-                  Frequently Asked Questions
+                  Mapo Spatial Partnership
                 </Link>
               </li>
               <li>
                 <Link
-                  to="/contact"
+                  to="/case-studies/scoopful"
                   className="hover:text-[#16804A] transition-colors"
                 >
-                  Project Enquiry
+                  Scoopful Case Study
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/research"
+                  className="hover:text-[#16804A] transition-colors"
+                >
+                  Research &amp; Insights
+                </Link>
+              </li>
+              <li>
+                <Link to="/about" className="hover:text-[#16804A] transition-colors">
+                  About ANSTAT
+                </Link>
+              </li>
+              <li>
+                <Link to="/faq" className="hover:text-[#16804A] transition-colors">
+                  FAQ
                 </Link>
               </li>
             </ul>
@@ -162,6 +202,14 @@ export default function Footer() {
               Connect &amp; Legal
             </h3>
             <ul className="space-y-2.5 text-sm mb-6">
+              <li>
+                <Link
+                  to="/contact"
+                  className="hover:text-[#16804A] transition-colors font-semibold text-[#18372A]"
+                >
+                  Project Enquiry
+                </Link>
+              </li>
               <li>
                 <a
                   href="https://www.linkedin.com/company/anstat-in"
@@ -206,9 +254,10 @@ export default function Footer() {
               </span>
               <Link
                 to="/contact"
+                onClick={() => trackPrimaryCtaClick("footer_box", "Start an enquiry")}
                 className="text-[#16804A] font-bold hover:underline"
               >
-                Start an enquiry →
+                Book a Consultation →
               </Link>
             </div>
           </div>
@@ -220,8 +269,12 @@ export default function Footer() {
             &copy; {new Date().getFullYear()} ANSTAT. All rights reserved. &bull; Bengaluru, India
           </div>
           <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <Link to="/privacy" className="hover:text-[#16804A] transition-colors">Privacy Policy</Link>
-            <Link to="/terms" className="hover:text-[#16804A] transition-colors">Terms of Service</Link>
+            <Link to="/privacy" className="hover:text-[#16804A] transition-colors">
+              Privacy Policy
+            </Link>
+            <Link to="/terms" className="hover:text-[#16804A] transition-colors">
+              Terms of Service
+            </Link>
             <span>Integrated Technology &amp; Growth</span>
           </div>
         </div>

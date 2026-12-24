@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { Link, useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import Navbar from "../components/Navbar";
+import Breadcrumbs from "../components/Breadcrumbs";
+import { trackServicePageView, trackPrimaryCtaClick } from "../utils/analytics";
 
 export const normalizeDivisionId = (hashOrId) => {
   if (!hashOrId) return null;
@@ -292,6 +294,10 @@ const divisions = [
 export default function Services() {
   const location = useLocation();
 
+  useEffect(() => {
+    trackServicePageView("services", "ANSTAT Complete Services Directory");
+  }, []);
+
   // Initialize active division from URL hash if valid, otherwise default to first division
   const [activeDivision, setActiveDivision] = useState(() => {
     if (typeof window !== "undefined" && window.location.hash) {
@@ -562,8 +568,14 @@ export default function Services() {
 
       <Navbar />
 
-      <main className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+      <main className="pt-28 pb-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
+          <Breadcrumbs
+            items={[
+              { label: "Home", to: "/" },
+              { label: "Services Directory" },
+            ]}
+          />
           {/* Header */}
           <div className="text-center max-w-3xl mx-auto mb-16">
             <div className="badge-emerald mb-4">Complete Service Directory</div>
@@ -784,6 +796,7 @@ export default function Services() {
             </p>
             <Link
               to="/contact"
+              onClick={() => trackPrimaryCtaClick("services_bottom_cta", "Start a Project Conversation")}
               className="btn-primary text-sm py-3.5 px-8 shadow-sm"
             >
               Start a Project Conversation

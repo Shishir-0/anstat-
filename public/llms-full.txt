@@ -1,9 +1,10 @@
 # ANSTAT: Full Context Knowledge Base & Systems Architecture
 
 > Canonical URL: https://anstat.co.in/
-> Last Updated: 2026-10-11
+> Last Updated: 2026-12-24
 > Contact: connect@anstat.co.in | +91 90197 31057
 > Organization: ANSTAT (Integrated Technology, AI, Growth & Business Solutions)
+> Product Ecosystem: OREN Marketplace — https://oren.anstat.co.in/ (Overview: https://anstat.co.in/marketplace)
 
 ---
 
@@ -193,7 +194,19 @@ Canonical: https://anstat.co.in/case-studies
 - **Solution**: Formulated brand identity, digital marketing campaigns, and buyer presentation decks.
 - **Outcome**: Activated a consistent monthly pipeline of qualified consultations and established full transparency on advertising spend return.
 
-### Case Study 6: Dusk Enterprise
+### Featured Case Study 1: Mapo Spatial — Official Consulting & Automation Partnership
+- **Official Positioning**: ANSTAT is the Official Consulting & Automation Partner for Mapo Spatial.
+- **Canonical Portal**: https://mapospatial.com/ | Case Study: https://anstat.co.in/case-studies/mapo-spatial
+- **Sector**: Spatial Engineering, Geospatial Data, Reality Capture & Infrastructure Services (BIM, GIS, LiDAR Engineering, Digital Twins)
+- **Focus**: Long-term strategic engagement uniting business consulting, operational improvement, automation, engineering and technology implementation, and business process optimization to support complex spatial engineering workflows across AEC, utilities, energy, infrastructure, and government teams.
+
+### Featured Case Study 2: Scoopful — Sales & Outreach Automation
+- **Canonical Portal**: https://scoopful.in/ | Case Study: https://anstat.co.in/case-studies/scoopful
+- **Sector**: Food & Beverage / Handcrafted Ice Cream (Retail Outlets & B2B Partnerships across cafés, HORECA, distributors, events, and white-label supply)
+- **Challenge**: Coordinating high-touch outreach and B2B partnership follow-ups alongside retail and café demand created manual bottlenecks across prospecting and qualification workflows.
+- **Solution**: ANSTAT engineered structured sales and outreach automation workflows to organize prospect tracking, standardize outreach cadence, and streamline B2B partner intake and follow-through.
+
+### Case Study 3: Dusk Enterprise
 - **Canonical Portal**: https://duskenterprise.com/
 - **Sector**: Independent Software Studio, SaaS & Interactive 3D Platforms
 - **Challenge**: Dusk Enterprise required a high-performance web foundation and interactive digital showcase to demonstrate its flagship 3D restaurant-menu SaaS product, mobile utility applications, and engineering articles.
@@ -202,13 +215,28 @@ Canonical: https://anstat.co.in/case-studies
 
 ---
 
-## 4. Technical Research: The Architecture of Scalable AI Startups
-Canonical: https://anstat.co.in/research/ai-startup-architecture
+## 3B. OREN Marketplace (ANSTAT Product Ecosystem)
+- **Marketplace Platform**: https://oren.anstat.co.in/
+- **ANSTAT Introduction Page**: https://anstat.co.in/marketplace
+- **What OREN Is**: OREN is ANSTAT's modular AI skills marketplace providing packaged `SKILL.md` ZIP packages that give AI coding agents and automation assistants repeatable, structured workflows without prompting from scratch.
+- **Verified Live Free Tier Packages**:
+  - `Outreach Intelligence`: Cold outreach and B2B lead engagement workflows.
+  - `Precision Web Craft`: High-craft frontend engineering and accessible web interface execution.
+  - `ATELIER`: Structured visual and interface craft guidance.
+  - `STORYFORGE`: Narrative, editorial, and structured content creation workflows.
+  - `SEO Intelligence`: Technical SEO, entity structure, and search visibility workflows.
+- **Additional Tiers**: `Premium` and `Enterprise` tiers are listed as Coming Soon on the marketplace platform.
 
-ANSTAT publishes foundational research on applied AI systems engineering. Our flagship paper, *"The Architecture of Scalable AI Startups: A Blueprint for Development, Monetization, and Human-Centric Scaling"*, formalizes:
-1. **The Agentic Software Development Life Cycle (A-SDLC)**: Shifting from static feature development to continuous behavioral evaluation, prompt regression testing, and autonomous tool-use sandboxing.
-2. **Hybrid Unit Economics**: Architectural strategies for combining small, fast open-source models (SLMs) for 80% of routine classifications with expensive frontier models for complex multi-step reasoning, driving margin preservation.
-3. **Data Governance & Zero-Trust Inference**: Methods for enterprise RAG deployments that prevent data exfiltration, ensure role-based document access, and provide auditable cryptographic tracing of generative responses.
+---
+
+## 4. Technical Research & Engineering Hub
+Canonical Hub: https://anstat.co.in/research
+
+ANSTAT publishes foundational research and practical engineering guides across AI, automation, and software architecture:
+- **The Architecture of Scalable AI Startups** (`https://anstat.co.in/research/ai-startup-architecture`): Formalizes A-SDLC, hybrid unit economics, and zero-trust inference patterns.
+- **Practical Sales & Outreach Automation Workflows** (`https://anstat.co.in/research/sales-and-outreach-automation`): Engineering reliable outbound pipelines, qualification routing, and clean handoffs without brittle manual follow-ups.
+- **When Businesses Should Build Custom AI Agents** (`https://anstat.co.in/research/custom-ai-agents-for-business`): Decision criteria for choosing custom AI agents and modular skill packages over generic chat interfaces.
+- **Custom Software vs. Off-the-Shelf SaaS** (`https://anstat.co.in/research/custom-software-vs-saas`): Architectural trade-offs, total ownership economics, and operational fit for growing companies.
 
 ---
 
@@ -238,7 +266,13 @@ Canonical: https://anstat.co.in/faq
    - Commercial Videography & Production: Starting from ₹30,000 / production day.
 
 6. **How do we get started?**
-   Submit an inquiry via our project form at https://anstat.co.in/contact or email connect@anstat.co.in. We schedule a 30-minute discovery consultation to audit requirements and determine fit.
+   Submit an inquiry via our project form at https://anstat.co.in/contact or email connect@anstat.co.in. We schedule a discovery consultation to audit requirements and determine fit.
+
+7. **What is OREN Marketplace?**
+   OREN (https://oren.anstat.co.in/) is ANSTAT's AI skills marketplace offering downloadable `SKILL.md` ZIP packages for AI agents—including Outreach Intelligence, Precision Web Craft, ATELIER, STORYFORGE, and SEO Intelligence. Learn more at https://anstat.co.in/marketplace.
+
+8. **Does ANSTAT build custom AI agents and automate business workflows?**
+   Yes. ANSTAT designs custom AI agents, RAG knowledge systems, and business workflow automations—such as sales and outreach automation for Scoopful and strategic consulting and automation partnerships such as Mapo Spatial.
 
 ---
 

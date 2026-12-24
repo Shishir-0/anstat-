@@ -83,7 +83,7 @@ DirectoryIndex index.php index.html
   RewriteRule ^ - [L]
 
   # Route known SPA routes to index.html if static file is missing during client transitions
-  RewriteRule ^(services|case-studies|research/ai-startup-architecture|faq|about|contact|privacy|terms|marketing-agency-bengaluru|media-production|business-solutions|ai-solutions|software-development)/?$ index.html [L]
+  RewriteRule ^(services|marketplace|case-studies(?:/[^/]+)?|research(?:/[^/]+)?|faq|about|contact|privacy|terms|marketing-agency-bengaluru|media-production|business-solutions|ai-solutions|software-development)/?$ index.html [L]
 
   # Everything else that does not match a real file or route returns genuine 404
   RewriteRule ^ 404.html [L,R=404]

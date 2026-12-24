@@ -293,12 +293,28 @@ async function runFallingLeavesTests() {
     // -------------------------------------------------------------------------
     // Test 11: Real November Production Behavior
     // -------------------------------------------------------------------------
-    console.log('\n[Test 11/12] Verifying actual natural November production visit (No query string)...');
-    // Today is November (month 10), so visiting '/' without any query param naturally activates the autumn leaves!
-    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle0' });
-    const novCanvas = await page.waitForSelector('canvas[data-falling-leaves]', { timeout: 5000 });
-    assert.ok(novCanvas, 'November production visit naturally displays falling leaves');
-    console.log('  ✅ PASS: Real visitor visit in November automatically renders the seasonal leaves');
+    console.log('\n[Test 11/12] Verifying November production activation (and off-season check)...');
+    const novPage = await browser.newPage();
+    const currentMonth = new Date().getMonth();
+    if (currentMonth < 8 || currentMonth > 10) {
+      await novPage.evaluateOnNewDocument(() => {
+        const RealDate = Date;
+        class MockNovemberDate extends RealDate {
+          constructor(...args) {
+            super(...(args.length === 0 ? ['2026-11-15T12:00:00Z'] : args));
+          }
+          static now() {
+            return new RealDate('2026-11-15T12:00:00Z').getTime();
+          }
+        }
+        window.Date = MockNovemberDate;
+      });
+    }
+    await novPage.goto(`${baseUrl}/`, { waitUntil: 'networkidle0' });
+    const novCanvas = await novPage.waitForSelector('canvas[data-falling-leaves]', { timeout: 5000 });
+    assert.ok(novCanvas, 'November production visit displays falling leaves');
+    await novPage.close();
+    console.log('  ✅ PASS: November seasonal rule activates falling leaves automatically');
 
     // -------------------------------------------------------------------------
     // Test 12: Console Errors Check

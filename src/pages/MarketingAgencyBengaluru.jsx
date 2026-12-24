@@ -1,8 +1,19 @@
+import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import Breadcrumbs from "../components/Breadcrumbs";
+import {
+  trackServicePageView,
+  trackPrimaryCtaClick,
+  trackEmailClick,
+  trackPhoneClick,
+} from "../utils/analytics";
 
 export default function MarketingAgencyBengaluru() {
+  useEffect(() => {
+    trackServicePageView("marketing-agency-bengaluru", "ANSTAT Growth & Media Bengaluru");
+  }, []);
   const schema = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -57,8 +68,15 @@ export default function MarketingAgencyBengaluru() {
       </Helmet>
       <Navbar />
 
-      <main className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+      <main className="pt-28 pb-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
+          <Breadcrumbs
+            items={[
+              { label: "Home", to: "/" },
+              { label: "Services", to: "/services" },
+              { label: "Marketing Agency Bengaluru" },
+            ]}
+          />
           {/* Hero Section */}
           <section className="text-center mb-20">
             <div className="inline-flex items-center gap-2 bg-[#E8F3EB] border border-[#C4DFC9] px-4 py-1.5 rounded-full mb-6">
@@ -79,7 +97,11 @@ export default function MarketingAgencyBengaluru() {
             </blockquote>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-              <a href="/#enquiry" className="btn-primary py-3.5 px-8 text-base shadow-sm">
+              <a
+                href="/#enquiry"
+                onClick={() => trackPrimaryCtaClick("marketing_hero", "Discuss Your Campaign")}
+                className="btn-primary py-3.5 px-8 text-base shadow-sm"
+              >
                 Discuss Your Campaign
               </a>
               <Link to="/case-studies" className="btn-secondary py-3.5 px-8 text-base">
@@ -276,10 +298,18 @@ export default function MarketingAgencyBengaluru() {
               Share your target growth objectives with our marketing leadership in Bengaluru. We audit your existing funnels within 24 business hours.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="mailto:connect@anstat.co.in" className="btn-primary py-3.5 px-8 text-base">
+              <a
+                href="mailto:connect@anstat.co.in"
+                onClick={() => trackEmailClick("marketing_final_email")}
+                className="btn-primary py-3.5 px-8 text-base"
+              >
                 Email: connect@anstat.co.in
               </a>
-              <a href="tel:+919019731057" className="btn-secondary py-3.5 px-8 text-base">
+              <a
+                href="tel:+919019731057"
+                onClick={() => trackPhoneClick("marketing_final_phone")}
+                className="btn-secondary py-3.5 px-8 text-base"
+              >
                 Call: +91 90197 31057
               </a>
             </div>

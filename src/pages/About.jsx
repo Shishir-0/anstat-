@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import Breadcrumbs from "../components/Breadcrumbs";
 
 const values = [
   {
@@ -144,6 +145,7 @@ export default function About() {
 
       <main className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
+          <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "About" }]} />
           {/* Header */}
           <header className="mb-20 text-center sm:text-left">
             <div className="badge-emerald mb-4">About ANSTAT</div>
@@ -164,8 +166,23 @@ export default function About() {
               <p className="mb-4">
                 Traditionally, companies are forced to juggle disconnected vendors: one agency builds their website, another attempts to implement AI tools, a third shoots videos and manages advertising, while internal teams struggle with messy operational handoffs.
               </p>
-              <p>
+              <p className="mb-4">
                 ANSTAT unites these capabilities into a single cohesive company. We bring together experienced software engineers, AI developers, creative directors, and business analysts to deliver solutions that function as one unified system.
+              </p>
+              <p>
+                This integrated approach powers ongoing strategic relationships—such as serving as the{" "}
+                <Link to="/case-studies/mapo-spatial" className="font-semibold text-[#16804A] hover:underline">
+                  Official Consulting & Automation Partner for Mapo Spatial
+                </Link>
+                , automating sales and outreach operations for{" "}
+                <Link to="/case-studies/scoopful" className="font-semibold text-[#16804A] hover:underline">
+                  Scoopful
+                </Link>
+                , and building modular agent capabilities through{" "}
+                <Link to="/marketplace" className="font-semibold text-[#16804A] hover:underline">
+                  OREN Marketplace
+                </Link>
+                .
               </p>
             </div>
 

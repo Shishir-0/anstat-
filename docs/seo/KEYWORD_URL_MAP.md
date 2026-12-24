@@ -63,3 +63,21 @@
 - **Search Problem:** Generic search results flooded with AI-spun affiliate lists.
 - **ANSTAT Positioning:** Authoritative, transparent engineering and commercial guidance with verified case studies and clear answers to technical questions.
 - **Conversion Journey:** Search / Perplexity / ChatGPT Answer -> `/faq` -> `/contact`.
+
+### Cluster H: OREN Marketplace & Modular AI Skills
+- **Target Keywords:** `OREN marketplace`, `OREN AI skills`, `AI agent skills marketplace`, `SKILL.md packages for AI agents`.
+- **Landing URLs:** `/marketplace` (introduction, animated ecosystem overview, category/value breakdown) -> `https://oren.anstat.co.in/` (live skills marketplace).
+- **Conversion Journey:** Discovery -> `/marketplace` -> `oren_marketplace_click` -> `https://oren.anstat.co.in/` or custom AI consultation at `/contact`.
+
+### Cluster I: Client Proof & Practical Engineering Research
+- **Target Keywords:** `sales and outreach automation`, `when to build custom AI agents`, `custom software vs SaaS`, `geospatial consulting and automation partner`, `food and beverage sales automation`.
+- **Proof & Content URLs:**
+  - `/case-studies` (directory)
+  - `/case-studies/mapo-spatial` (Official Consulting & Automation Partner — Mapo Spatial)
+  - `/case-studies/scoopful` (Sales & Outreach Automation — Scoopful)
+  - `/research` (Research & Engineering Hub)
+  - `/research/sales-and-outreach-automation`
+  - `/research/custom-ai-agents-for-business`
+  - `/research/custom-software-vs-saas`
+  - `/research/ai-startup-architecture`
+- **Conversion Journey:** Problem-aware search -> `/research/*` -> contextual `/case-studies/*` or service page -> `/contact`.

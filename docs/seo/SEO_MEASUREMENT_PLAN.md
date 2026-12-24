@@ -17,13 +17,16 @@
 
 | Event Name | Trigger Condition | Dispatched Parameters | Commercial Intent |
 |---|---|---|---|
-| `contact_form_submit` | User submits the project enquiry form (submission attempt). | `service_division`, `timeline`, `budget_range`, `page_location` | Medium (High-Intent Lead Attempt) |
-| `contact_form_success` | Confirmed successful dispatch of project enquiry (API success or client prepared). | `service_division`, `submission_method`, `page_location` | High (Primary Confirmed Web Conversion) |
-| `generate_lead` | Standard GA4 recommended lead event (available for direct GTM tag mapping). | `service_division`, `submission_method`, `value`, `currency`, `page_location` | High (Standard GA4 Lead Conversion) |
-| `book_consultation` | User clicks any primary "Discuss a Project" consultation CTA (Navbar, Hero, Services, FinalCTA). | `click_source: "<navbar|hero|services|final_cta>"`, `target_section: "#enquiry"` | Medium (High-Intent Engagement) |
-| `whatsapp_click` | User clicks the direct WhatsApp consultation link (`+91 90197 31057`). | `click_source: "<source>"`, `destination: "https://wa.me/..."` | High (Immediate Mobile Inbound) |
-| `email_click` | User clicks any `mailto:connect@anstat.co.in` link. | `click_source: "<source>"`, `destination: "connect@anstat.co.in"` | Medium (B2B RFP / Direct Inbound) |
-| `phone_click` | User clicks the direct phone link (`tel:+919019731057`). | `click_source: "<source>"`, `destination: "+919019731057"` | High (Direct Telephony Inbound) |
+| `generate_lead` | Verified successful enquiry delivery from backend relay (`/api/enquiry.php` or `VITE_CONTACT_FORM_ENDPOINT` HTTP 200 `{ ok: true }`). Never fires on failed submissions or fallback preparation. | `service_division`, `submission_method`, `value`, `currency`, `page_path` | High (Primary Confirmed Web Conversion) |
+| `contact_form_start` | Fires once per session when visitor begins interacting with the project enquiry form. | `form_source`, `page_path` | Low-Medium (Form Funnel Entry) |
+| `contact_form_submit` | User submits a validated project enquiry form. | `service_division`, `timeline`, `budget_range`, `page_path` | Medium (High-Intent Lead Attempt) |
+| `primary_cta_click` | User clicks any primary conversion CTA (`Discuss Your Project`, `Scope Your Software Project`, etc.). | `cta_location`, `cta_label`, `page_path` | Medium (Conversion Funnel Micro-Conversion) |
+| `click_to_call` | User clicks any `tel:+919019731057` phone link. | `cta_location`, `destination`, `page_path` | High (Direct Telephony Inbound) |
+| `click_whatsapp` | User clicks any WhatsApp consultation link (`https://wa.me/919019731057`). | `cta_location`, `destination`, `page_path` | High (Immediate Mobile Inbound) |
+| `click_email` | User clicks any `mailto:connect@anstat.co.in` or Web Gmail dispatch link. | `cta_location`, `destination`, `page_path` | Medium (B2B RFP / Direct Inbound) |
+| `case_study_view` | User views a dedicated `/case-studies/:slug` detail page or opens a case-study modal. | `case_study_slug`, `client_name`, `view_source`, `page_path` | Analytical / Trust Engagement |
+| `oren_marketplace_click` | User clicks an outbound link to `https://oren.anstat.co.in/` from nav, footer, homepage, or `/marketplace`. | `cta_location`, `destination`, `page_path` | Ecosystem Referral |
+| `service_page_view` | User visits a dedicated ANSTAT service landing page (`/services`, `/ai-solutions`, `/software-development`, etc.). | `service_slug`, `service_name`, `page_path` | Service Discovery |
 | `virtual_page_view` | React Router client-side route navigation (deduplicated: skipped on initial page load). | `page_path`, `page_title`, `page_location` | Analytical (SPA Page Navigation) |
 
 ### 1.3 Lead De-Duplication Protocol (`contact_form_success` vs `generate_lead`)

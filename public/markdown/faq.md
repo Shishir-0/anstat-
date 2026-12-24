@@ -1,34 +1,27 @@
 # Frequently Asked Questions | ANSTAT
 
-> Direct, transparent answers regarding ANSTAT's digital marketing, performance advertising, custom software development, AI systems, pricing, and IP ownership in Bengaluru, India.
+> Direct, transparent answers regarding ANSTAT's services, custom AI agents, business automation, enterprise software, OREN Marketplace, pricing, and IP ownership in Bengaluru, India.
 
 ### Q: What services does ANSTAT provide?
-**A:** ANSTAT is an integrated technology and growth solutions company operating across four divisions: ANSTAT Growth & Media (digital marketing, performance ads, commercial videography, SEO, and social media), ANSTAT Technology (custom software, web applications, ERPs, APIs), ANSTAT AI (custom AI applications, autonomous agents, RAG systems), and ANSTAT Business Solutions (process analysis, operations consulting).
+**A:** ANSTAT is an integrated technology, AI automation, and growth solutions company in Bengaluru operating across four divisions: ANSTAT Technology (custom software, web apps, ERPs, APIs), ANSTAT AI (custom AI agents, RAG systems, workflow automation), ANSTAT Growth & Media (digital marketing, performance ads, 4K videography, SEO), and ANSTAT Business Solutions (business consulting, operational process optimization, and sales/outreach automation). ANSTAT also builds OREN, an AI skills marketplace (`https://oren.anstat.co.in/`).
 
-### Q: Can we engage ANSTAT for a single division, or must we hire all four?
-**A:** You can engage ANSTAT for a specific standalone service—such as building a custom web application, producing commercial videography, running performance ad campaigns, or deploying an AI agent—or as an integrated partner managing both engineering and commercial growth.
+### Q: Does ANSTAT build custom AI agents?
+**A:** Yes. ANSTAT AI builds production-ready autonomous AI agents with deterministic state machines, explicit tool schemas, human-in-the-loop review checkpoints, and private cloud data isolation.
 
-### Q: How should a business evaluate a digital marketing agency in Bengaluru?
-**A:** Evaluate agencies on three empirical criteria: First, verifiable commercial outcomes (cost-per-lead, conversion rates, pipeline revenue). Second, full-funnel execution capability (in-house video production, copywriting, landing page engineering). Third, clean attribution tracking so you know exactly which campaigns generated qualified sales inquiries.
+### Q: Does ANSTAT provide business automation?
+**A:** Yes. Business process and workflow automation is a core practice. ANSTAT automated sales and outreach operations for Scoopful and serves as the Official Consulting & Automation Partner for Mapo Spatial.
 
-### Q: What is the difference between SEO and paid performance advertising?
-**A:** Paid advertising (Meta Ads, Google Search, LinkedIn) delivers immediate pipeline velocity and targeted volume, but traffic ceases once ad spend stops. Search Engine Optimization (SEO) builds compounding organic discoverability and domain authority over time. We typically recommend a hybrid approach: performance ads for immediate pipeline, SEO for sustainable long-term acquisition.
+### Q: Can ANSTAT develop custom enterprise software?
+**A:** Yes. ANSTAT Technology develops custom enterprise software, internal operational portals, custom ERP modules, role-based dashboards, and API integrations using React, Next.js, TypeScript, Node.js, Python, and PostgreSQL with 100% client IP ownership.
 
-### Q: What is included in ANSTAT's commercial videography and media production?
-**A:** Deliverables include creative direction, scriptwriting, on-location 4K filming with cinema-grade optics, professional lighting, sound design, color grading, and multi-format adaptations (reels, horizontal ads, website hero loops).
+### Q: How does ANSTAT approach AI implementation?
+**A:** Every engagement begins with a workflow and feasibility audit, enforces private data isolation (client data is never used to train public models), implements deterministic fallback guardrails, and aligns deployment with measurable operational value.
 
-### Q: How does ANSTAT's project pricing and quotation process work?
-**A:** ANSTAT operates on a transparent, milestone-based and fixed-scope quotation model rather than variable hourly billing or opaque retainers. Each engagement begins with a scope audit to define explicit deliverables and timeline commitments. Indicative starting scopes include: Digital Marketing & SEO retainers from ₹35,000 / month; Custom Software Development milestone scopes from ₹50,000 / milestone; Applied AI Solutions implementation sprints from ₹75,000 / sprint; Commercial 4K Videography from ₹30,000 / production day; and Business Solutions audits from ₹45,000. Clients receive an itemized proposal with clearly defined milestone acceptance criteria prior to any commitment.
+### Q: How can a company engage ANSTAT?
+**A:** Submit a brief via `https://anstat.co.in/contact`, email `connect@anstat.co.in`, or message `+91 90197 31057` on WhatsApp. Our team reviews scope within 24 business hours and schedules a discovery call.
 
-### Q: Who owns the code, intellectual property, and media assets?
-**A:** You do. Upon project completion and milestone sign-off, the client retains 100% intellectual property ownership of all custom code, design files, databases, and produced media assets. We deliver complete source repositories and deployment documentation.
+### Q: What industries does ANSTAT work with?
+**A:** ANSTAT works across geospatial and digital engineering (Mapo Spatial), food and beverage (Scoopful, Coastal Catch Co.), software and SaaS studios (Dusk Enterprise), education (Universal PU College, UK GradLink), lifestyle retail (LVBL), and commercial real estate (NEB Agency).
 
-### Q: What tech stack do you use for web and custom software development?
-**A:** We use modern, maintainable technologies: React, Vite, Next.js, TypeScript, Node.js, Python (FastAPI/Django), PostgreSQL, and cloud platforms (AWS, Google Cloud, Supabase).
-
-### Q: How does ANSTAT ensure client proprietary data is safe with AI systems?
-**A:** All enterprise AI and RAG architectures use isolated private cloud environments and air-gapped vector indexes. Client data is never sent to public training pools or used to train third-party foundation models.
-
-### Q: How do we begin a project conversation with ANSTAT?
-**A:** Submit an inquiry via our contact page or email connect@anstat.co.in. We schedule a 30-minute discovery consultation to audit your technical requirements and business goals.
-
+### Q: What is OREN Marketplace?
+**A:** OREN (`https://oren.anstat.co.in/`) is ANSTAT's AI skills marketplace offering downloadable specialist `SKILL.md` ZIP packages across Outreach Intelligence, Precision Web Craft, ATELIER, STORYFORGE, and SEO Intelligence. Five skill packages are available free to download today, with Premium and Enterprise tiers marked Coming Soon.

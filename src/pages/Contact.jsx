@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import Breadcrumbs from "../components/Breadcrumbs";
 import EnquiryForm from "../components/EnquiryForm";
 import { trackEmailClick, trackPhoneClick, trackWhatsAppClick } from "../utils/analytics";
 
@@ -124,6 +125,7 @@ export default function Contact() {
 
       <main className="pt-32 pb-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
+          <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Contact" }]} />
           {/* Header */}
           <div className="text-center max-w-3xl mx-auto mb-14">
             <div className="badge-emerald mb-4">Direct Communication</div>

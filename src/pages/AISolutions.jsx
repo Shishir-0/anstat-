@@ -1,8 +1,21 @@
+import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import Breadcrumbs from "../components/Breadcrumbs";
+import {
+  trackServicePageView,
+  trackPrimaryCtaClick,
+  trackEmailClick,
+  trackPhoneClick,
+  trackOrenMarketplaceClick,
+} from "../utils/analytics";
+import { OREN_URL } from "../data/oren";
 
 export default function AISolutions() {
+  useEffect(() => {
+    trackServicePageView("ai-solutions", "ANSTAT AI Solutions & Autonomous Agents");
+  }, []);
   const schema = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -57,8 +70,15 @@ export default function AISolutions() {
       </Helmet>
       <Navbar />
 
-      <main className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+      <main className="pt-28 pb-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
+          <Breadcrumbs
+            items={[
+              { label: "Home", to: "/" },
+              { label: "Services", to: "/services" },
+              { label: "AI Solutions" },
+            ]}
+          />
           {/* Hero Section */}
           <section className="text-center mb-20">
             <div className="inline-flex items-center gap-2 bg-[#E8F3EB] border border-[#C4DFC9] px-4 py-1.5 rounded-full mb-6">
@@ -79,11 +99,18 @@ export default function AISolutions() {
             </blockquote>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-              <a href="/#enquiry" className="btn-primary py-3.5 px-8 text-base shadow-sm">
+              <a
+                href="/#enquiry"
+                onClick={() => trackPrimaryCtaClick("ai_solutions_hero", "Discuss Your AI Architecture")}
+                className="btn-primary py-3.5 px-8 text-base shadow-sm"
+              >
                 Discuss Your AI Architecture
               </a>
-              <Link to="/research/ai-startup-architecture" className="btn-secondary py-3.5 px-8 text-base">
-                Read Our R&amp;D Paper
+              <Link to="/marketplace" className="btn-secondary py-3.5 px-8 text-base">
+                Explore OREN AI Skills
+              </Link>
+              <Link to="/research/ai-startup-architecture" className="text-sm font-bold text-[#16804A] hover:underline px-3">
+                Read R&amp;D Paper →
               </Link>
             </div>
           </section>
@@ -219,6 +246,36 @@ export default function AISolutions() {
             </div>
           </section>
 
+          {/* OREN & Automation Case Proof */}
+          <section className="py-12 border-t border-[#E1E9E2]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#18372A] mb-8 text-center">
+              Applied Automation &amp; OREN Ecosystem Proof
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <Link to="/case-studies/mapo-spatial" className="p-6 bg-[#F4F7F4] border border-[#E1E9E2] hover:border-[#16804A] rounded-2xl transition-colors block">
+                <span className="text-xs font-bold text-[#16804A] uppercase block mb-1">Official Partnership</span>
+                <h3 className="font-bold text-[#18372A] text-lg mb-2">Mapo Spatial</h3>
+                <p className="text-sm text-[#435149]">Official Consulting &amp; Automation Partner supporting operational improvement and workflow automation.</p>
+              </Link>
+              <Link to="/case-studies/scoopful" className="p-6 bg-[#F4F7F4] border border-[#E1E9E2] hover:border-[#16804A] rounded-2xl transition-colors block">
+                <span className="text-xs font-bold text-[#16804A] uppercase block mb-1">Sales Automation</span>
+                <h3 className="font-bold text-[#18372A] text-lg mb-2">Scoopful</h3>
+                <p className="text-sm text-[#435149]">Automated B2B sales and outreach workflows across retail and hospitality partnership channels.</p>
+              </Link>
+              <a
+                href={OREN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackOrenMarketplaceClick("ai_solutions_proof_card", OREN_URL)}
+                className="p-6 bg-[#E8F3EB]/60 border border-[#C4DFC9] hover:border-[#16804A] rounded-2xl transition-colors block"
+              >
+                <span className="text-xs font-bold text-[#16804A] uppercase block mb-1">AI Skills Marketplace</span>
+                <h3 className="font-bold text-[#18372A] text-lg mb-2">OREN by ANSTAT ↗</h3>
+                <p className="text-sm text-[#435149]">Downloadable specialist SKILL.md packages for research, web craft, design, writing, and SEO.</p>
+              </a>
+            </div>
+          </section>
+
           {/* Final CTA */}
           <section className="mt-12 p-8 sm:p-12 bg-white border border-[#E1E9E2] rounded-2xl text-center shadow-xs">
             <span className="text-xs font-bold uppercase tracking-wider text-[#16804A] block mb-2">AI Architecture Scoping</span>
@@ -229,10 +286,18 @@ export default function AISolutions() {
               Consult with our artificial intelligence researchers and principal software engineers in Bengaluru.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="mailto:connect@anstat.co.in" className="btn-primary py-3.5 px-8 text-base">
+              <a
+                href="mailto:connect@anstat.co.in"
+                onClick={() => trackEmailClick("ai_solutions_final_email")}
+                className="btn-primary py-3.5 px-8 text-base"
+              >
                 Email: connect@anstat.co.in
               </a>
-              <a href="tel:+919019731057" className="btn-secondary py-3.5 px-8 text-base">
+              <a
+                href="tel:+919019731057"
+                onClick={() => trackPhoneClick("ai_solutions_final_phone")}
+                className="btn-secondary py-3.5 px-8 text-base"
+              >
                 Call: +91 90197 31057
               </a>
             </div>

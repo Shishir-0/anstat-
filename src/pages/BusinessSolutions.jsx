@@ -1,8 +1,19 @@
+import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import Breadcrumbs from "../components/Breadcrumbs";
+import {
+  trackServicePageView,
+  trackPrimaryCtaClick,
+  trackEmailClick,
+  trackPhoneClick,
+} from "../utils/analytics";
 
 export default function BusinessSolutions() {
+  useEffect(() => {
+    trackServicePageView("business-solutions", "ANSTAT Business Solutions & Process Automation");
+  }, []);
   const schema = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -57,8 +68,15 @@ export default function BusinessSolutions() {
       </Helmet>
       <Navbar />
 
-      <main className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+      <main className="pt-28 pb-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
+          <Breadcrumbs
+            items={[
+              { label: "Home", to: "/" },
+              { label: "Services", to: "/services" },
+              { label: "Business Solutions" },
+            ]}
+          />
           {/* Hero Section */}
           <section className="text-center mb-20">
             <div className="inline-flex items-center gap-2 bg-[#E8F3EB] border border-[#C4DFC9] px-4 py-1.5 rounded-full mb-6">
@@ -79,11 +97,15 @@ export default function BusinessSolutions() {
             </blockquote>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
-              <a href="/#enquiry" className="btn-primary py-3.5 px-8 text-base shadow-sm">
+              <a
+                href="/#enquiry"
+                onClick={() => trackPrimaryCtaClick("business_solutions_hero", "Request an Operations Audit")}
+                className="btn-primary py-3.5 px-8 text-base shadow-sm"
+              >
                 Request an Operations Audit
               </a>
-              <Link to="/services" className="btn-secondary py-3.5 px-8 text-base">
-                Explore All Capabilities
+              <Link to="/case-studies/mapo-spatial" className="btn-secondary py-3.5 px-8 text-base">
+                Mapo Spatial Partnership
               </Link>
             </div>
           </section>
@@ -137,7 +159,7 @@ export default function BusinessSolutions() {
                   <tr>
                     <td className="p-4 font-semibold text-[#18372A]">Process Audits &amp; Optimization</td>
                     <td className="p-4">Departmental workflow mapping and bottleneck detection</td>
-                    <td className="p-4">30-50% reduction in cycle turnaround times</td>
+                    <td className="p-4">Faster cycle turnaround and clearer handoffs</td>
                   </tr>
                   <tr>
                     <td className="p-4 font-semibold text-[#18372A]">Workflow &amp; Process Automation</td>
@@ -228,6 +250,25 @@ export default function BusinessSolutions() {
             </div>
           </section>
 
+          {/* Consulting & Automation Proof */}
+          <section className="py-12 border-t border-[#E1E9E2]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#18372A] mb-8 text-center">
+              Verified Consulting &amp; Automation Partnerships
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Link to="/case-studies/mapo-spatial" className="p-6 bg-[#F4F7F4] border-2 border-[#C4DFC9] hover:border-[#16804A] rounded-2xl transition-colors block">
+                <span className="text-xs font-bold text-[#16804A] uppercase block mb-1">Official Consulting &amp; Automation Partner</span>
+                <h3 className="font-bold text-[#18372A] text-lg mb-2">Mapo Spatial</h3>
+                <p className="text-sm text-[#435149]">Partnering across business consulting, operational improvement, workflow automation, and engineering implementation.</p>
+              </Link>
+              <Link to="/case-studies/scoopful" className="p-6 bg-[#F4F7F4] border border-[#E1E9E2] hover:border-[#16804A] rounded-2xl transition-colors block">
+                <span className="text-xs font-bold text-[#16804A] uppercase block mb-1">Sales &amp; Outreach Automation</span>
+                <h3 className="font-bold text-[#18372A] text-lg mb-2">Scoopful</h3>
+                <p className="text-sm text-[#435149]">Structured and automated B2B sales and outreach workflows for Bengaluru&apos;s handcrafted ice cream brand.</p>
+              </Link>
+            </div>
+          </section>
+
           {/* Final CTA */}
           <section className="mt-12 p-8 sm:p-12 bg-white border border-[#E1E9E2] rounded-2xl text-center shadow-xs">
             <span className="text-xs font-bold uppercase tracking-wider text-[#16804A] block mb-2">Operations Review</span>
@@ -238,10 +279,18 @@ export default function BusinessSolutions() {
               Connect directly with our operational engineers in Bengaluru to audit your current workflows.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a href="mailto:connect@anstat.co.in" className="btn-primary py-3.5 px-8 text-base">
+              <a
+                href="mailto:connect@anstat.co.in"
+                onClick={() => trackEmailClick("business_solutions_final_email")}
+                className="btn-primary py-3.5 px-8 text-base"
+              >
                 Email: connect@anstat.co.in
               </a>
-              <a href="tel:+919019731057" className="btn-secondary py-3.5 px-8 text-base">
+              <a
+                href="tel:+919019731057"
+                onClick={() => trackPhoneClick("business_solutions_final_phone")}
+                className="btn-secondary py-3.5 px-8 text-base"
+              >
                 Call: +91 90197 31057
               </a>
             </div>

@@ -1,27 +1,33 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { trackConsultationClick } from "../utils/analytics";
+import {
+  trackPrimaryCtaClick,
+  trackOrenMarketplaceClick,
+  trackEmailClick,
+  trackPhoneClick,
+} from "../utils/analytics";
+import { OREN_URL } from "../data/oren";
 
 const divisions = [
   {
     name: "ANSTAT Technology",
     desc: "Web apps, custom software, ERP & integrations",
-    href: "/services#technology",
+    href: "/software-development",
   },
   {
     name: "ANSTAT AI",
     desc: "Custom AI, agents, LLMs & workflow automation",
-    href: "/services#ai",
+    href: "/ai-solutions",
   },
   {
     name: "ANSTAT Growth & Media",
     desc: "Marketing strategy, ad campaigns & videography",
-    href: "/services#growth-media",
+    href: "/marketing-agency-bengaluru",
   },
   {
     name: "ANSTAT Business Solutions",
     desc: "Business analysis, process improvement & operations",
-    href: "/services#business-solutions",
+    href: "/business-solutions",
   },
 ];
 
@@ -36,17 +42,15 @@ export default function Navbar() {
     const handleScroll = () => {
       setScrolled(window.scrollY > 15);
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Close menus on route change
   useEffect(() => {
     setMobileMenuOpen(false);
     setServicesDropdownOpen(false);
   }, [location.pathname, location.hash]);
 
-  // Handle escape key
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
@@ -58,7 +62,6 @@ export default function Navbar() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Close services dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -69,8 +72,8 @@ export default function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleEnquiryClick = (e) => {
-    trackConsultationClick("navbar_cta");
+  const handleEnquiryClick = (e, source = "navbar_cta") => {
+    trackPrimaryCtaClick(source, "Discuss Your Project");
     if (location.pathname === "/") {
       const el = document.getElementById("enquiry");
       if (el) {
@@ -88,15 +91,15 @@ export default function Navbar() {
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled
           ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-[#E1E9E2] py-3"
-          : "bg-white/80 backdrop-blur-sm border-b border-[#E1E9E2]/60 py-4"
+          : "bg-white/85 backdrop-blur-sm border-b border-[#E1E9E2]/60 py-4"
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           {/* Brand Logo */}
           <Link
             to="/"
-            className="flex items-center gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] rounded-lg"
+            className="flex items-center gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] rounded-lg flex-shrink-0"
             aria-label="ANSTAT Home"
           >
             <img
@@ -111,7 +114,7 @@ export default function Navbar() {
                 ANSTAT
               </span>
               <span className="text-[10px] uppercase font-semibold text-[#68766E] tracking-widest mt-0.5">
-                Technology & Growth
+                Technology &amp; Growth
               </span>
             </div>
           </Link>
@@ -119,7 +122,7 @@ export default function Navbar() {
           {/* Desktop Navigation */}
           <nav
             aria-label="Main Navigation"
-            className="hidden lg:flex items-center gap-1 xl:gap-2"
+            className="hidden lg:flex items-center gap-1 xl:gap-1.5"
           >
             <Link
               to="/"
@@ -140,8 +143,12 @@ export default function Navbar() {
                 onMouseEnter={() => setServicesDropdownOpen(true)}
                 aria-expanded={servicesDropdownOpen}
                 aria-haspopup="true"
-                className={`flex items-center gap-1 px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
-                  location.pathname === "/services"
+                className={`flex items-center gap-1 px-3 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer ${
+                  location.pathname === "/services" ||
+                  location.pathname === "/software-development" ||
+                  location.pathname === "/ai-solutions" ||
+                  location.pathname === "/marketing-agency-bengaluru" ||
+                  location.pathname === "/business-solutions"
                     ? "text-[#16804A] bg-[#E8F3EB]"
                     : "text-[#435149] hover:text-[#18372A] hover:bg-[#F4F7F4]"
                 }`}
@@ -188,15 +195,29 @@ export default function Navbar() {
                       </Link>
                     ))}
                   </div>
-                  <div className="pt-2 border-t border-[#E1E9E2] px-1">
+                  <div className="pt-2 border-t border-[#E1E9E2] px-1 space-y-1">
+                    <Link
+                      to="/marketplace"
+                      onClick={() => setServicesDropdownOpen(false)}
+                      className="flex items-center justify-between p-2 rounded-xl text-xs font-bold text-[#18372A] hover:bg-[#F4F7F4] transition-colors"
+                    >
+                      <span>OREN Ecosystem Overview</span>
+                      <span className="text-[10px] text-[#16804A] bg-[#E8F3EB] px-2 py-0.5 rounded-full">
+                        Product
+                      </span>
+                    </Link>
                     <Link
                       to="/services"
                       onClick={() => setServicesDropdownOpen(false)}
                       className="flex items-center justify-between p-2 rounded-xl text-xs font-bold text-[#16804A] hover:bg-[#E8F3EB] transition-colors"
                     >
                       <span>View Complete Services Directory</span>
-                      <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clipRule="evenodd" />
+                      <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path
+                          fillRule="evenodd"
+                          d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                     </Link>
                   </div>
@@ -206,14 +227,25 @@ export default function Navbar() {
 
             <Link
               to="/case-studies"
-              className={`px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
-                location.pathname === "/case-studies"
+              className={`px-3 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                location.pathname.startsWith("/case-studies")
                   ? "text-[#16804A] bg-[#E8F3EB]"
                   : "text-[#435149] hover:text-[#18372A] hover:bg-[#F4F7F4]"
               }`}
             >
               Our Work
             </Link>
+
+            <a
+              href={OREN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackOrenMarketplaceClick("navbar_desktop", OREN_URL)}
+              className="px-3 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap inline-flex items-center gap-1.5 text-[#18372A] hover:text-[#16804A] hover:bg-[#E8F3EB]/70"
+            >
+              <span>OREN Marketplace</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#16804A]" aria-hidden="true" />
+            </a>
 
             <Link
               to="/about"
@@ -227,7 +259,7 @@ export default function Navbar() {
             </Link>
 
             <Link
-              to="/research/ai-startup-architecture"
+              to="/research"
               className={`px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${
                 location.pathname.startsWith("/research")
                   ? "text-[#16804A] bg-[#E8F3EB]"
@@ -250,15 +282,19 @@ export default function Navbar() {
           </nav>
 
           {/* Action Button & Mobile Toggle */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-shrink-0">
             <Link
               to={location.pathname === "/" ? "#enquiry" : "/contact"}
-              onClick={handleEnquiryClick}
-              className="btn-primary text-xs md:text-sm py-2.5 px-5 md:px-6 shadow-sm hidden sm:inline-flex"
+              onClick={(e) => handleEnquiryClick(e, "navbar_desktop_cta")}
+              className="btn-primary text-xs md:text-sm py-2.5 px-5 shadow-sm hidden sm:inline-flex whitespace-nowrap"
             >
-              <span>Discuss a Project</span>
-              <svg className="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M5 10a.75.75 0 01.75-.75h8.638L11.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 11-1.04-1.08l3.158-2.96H5.75A.75.75 0 015 10z" clipRule="evenodd" />
+              <span>Discuss Your Project</span>
+              <svg className="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fillRule="evenodd"
+                  d="M5 10a.75.75 0 01.75-.75h8.638L11.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 11-1.04-1.08l3.158-2.96H5.75A.75.75 0 015 10z"
+                  clipRule="evenodd"
+                />
               </svg>
             </Link>
 
@@ -269,7 +305,7 @@ export default function Navbar() {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-panel"
               aria-label={mobileMenuOpen ? "Close menu" : "Open navigation menu"}
-              className="lg:hidden p-2.5 rounded-xl border border-[#E1E9E2] bg-white text-[#18372A] hover:bg-[#F4F7F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] transition-colors"
+              className="lg:hidden p-2.5 rounded-xl border border-[#E1E9E2] bg-white text-[#18372A] hover:bg-[#F4F7F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] transition-colors cursor-pointer"
             >
               {mobileMenuOpen ? (
                 <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -292,7 +328,7 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <div
           id="mobile-nav-panel"
-          className="lg:hidden bg-white border-b border-[#E1E9E2] shadow-xl overflow-hidden transition-all duration-200"
+          className="lg:hidden bg-white border-b border-[#E1E9E2] shadow-xl overflow-y-auto max-h-[85vh] transition-all duration-200"
         >
           <div className="max-w-7xl mx-auto px-5 pt-3 pb-6 space-y-4">
             <nav aria-label="Mobile Navigation" className="space-y-1">
@@ -306,6 +342,33 @@ export default function Navbar() {
                 }`}
               >
                 Home
+              </Link>
+
+              {/* Highlighted OREN Marketplace entry in Mobile Menu */}
+              <a
+                href={OREN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  trackOrenMarketplaceClick("navbar_mobile", OREN_URL);
+                  setMobileMenuOpen(false);
+                }}
+                className="flex items-center justify-between px-3 py-2.5 rounded-xl text-base font-bold text-[#16804A] bg-[#E8F3EB]/70 border border-[#C4DFC9] my-1"
+              >
+                <span>OREN Marketplace</span>
+                <span className="text-xs font-semibold">oren.anstat.co.in ↗</span>
+              </a>
+
+              <Link
+                to="/marketplace"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`block px-3 py-2 rounded-xl text-sm font-semibold ${
+                  location.pathname === "/marketplace"
+                    ? "text-[#16804A] bg-[#E8F3EB]"
+                    : "text-[#435149] hover:bg-[#F4F7F4]"
+                }`}
+              >
+                About OREN Ecosystem →
               </Link>
 
               <div className="pt-1 pb-1">
@@ -338,12 +401,12 @@ export default function Navbar() {
                 to="/case-studies"
                 onClick={() => setMobileMenuOpen(false)}
                 className={`block px-3 py-2.5 rounded-xl text-base font-bold ${
-                  location.pathname === "/case-studies"
+                  location.pathname.startsWith("/case-studies")
                     ? "text-[#16804A] bg-[#E8F3EB]"
                     : "text-[#18372A] hover:bg-[#F4F7F4]"
                 }`}
               >
-                Our Work & Case Studies
+                Our Work &amp; Case Studies
               </Link>
 
               <Link
@@ -359,7 +422,7 @@ export default function Navbar() {
               </Link>
 
               <Link
-                to="/research/ai-startup-architecture"
+                to="/research"
                 onClick={() => setMobileMenuOpen(false)}
                 className={`block px-3 py-2.5 rounded-xl text-base font-bold ${
                   location.pathname.startsWith("/research")
@@ -367,7 +430,7 @@ export default function Navbar() {
                     : "text-[#18372A] hover:bg-[#F4F7F4]"
                 }`}
               >
-                Research & Insights
+                Research &amp; Insights
               </Link>
 
               <Link
@@ -386,14 +449,15 @@ export default function Navbar() {
             <div className="pt-2 border-t border-[#E1E9E2]">
               <Link
                 to={location.pathname === "/" ? "#enquiry" : "/contact"}
-                onClick={handleEnquiryClick}
+                onClick={(e) => handleEnquiryClick(e, "navbar_mobile_cta")}
                 className="btn-primary w-full text-center py-3 text-sm justify-center"
               >
-                Discuss a Project
+                Discuss Your Project
               </Link>
               <div className="mt-3 text-center">
                 <a
                   href="mailto:connect@anstat.co.in"
+                  onClick={() => trackEmailClick("navbar_mobile_email")}
                   className="text-xs font-semibold text-[#68766E] hover:text-[#16804A]"
                 >
                   connect@anstat.co.in
@@ -401,6 +465,7 @@ export default function Navbar() {
                 <span className="mx-2 text-[#E1E9E2]">|</span>
                 <a
                   href="tel:+919019731057"
+                  onClick={() => trackPhoneClick("navbar_mobile_phone")}
                   className="text-xs font-semibold text-[#68766E] hover:text-[#16804A]"
                 >
                   +91 90197 31057

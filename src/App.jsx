@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, lazy, Suspense } from "react";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { trackPageView } from "./utils/analytics";
 
@@ -8,6 +8,7 @@ import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import Systems from "./components/Systems";
 import SelectedWork from "./components/SelectedWork";
+import OrenSpotlight from "./components/OrenSpotlight";
 import WhyAnstat from "./components/WhyAnstat";
 import Process from "./components/Process";
 import Credibility from "./components/Credibility";
@@ -18,13 +19,15 @@ import Footer from "./components/Footer";
 import AnstatWebMcpTools from "./components/AnstatWebMcpTools";
 import FallingLeavesEffect from "./components/seasonal/FallingLeavesEffect";
 
-import { lazy, Suspense } from "react";
-
 // Lazy-loaded route components for performance & code-splitting
 const Services = lazy(() => import("./pages/Services"));
 const Research = lazy(() => import("./pages/Research"));
+const ResearchHub = lazy(() => import("./pages/ResearchHub"));
+const ResearchArticle = lazy(() => import("./pages/ResearchArticle"));
 const About = lazy(() => import("./pages/About"));
 const CaseStudies = lazy(() => import("./pages/CaseStudies"));
+const CaseStudyDetail = lazy(() => import("./pages/CaseStudyDetail"));
+const Marketplace = lazy(() => import("./pages/Marketplace"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Privacy = lazy(() => import("./pages/Privacy"));
@@ -96,14 +99,14 @@ const GlobalLayout = ({ children }) => (
 const Home = () => (
   <main className="relative flex-grow">
     <Helmet>
-      <title>ANSTAT | Technology, AI & Business Growth Solutions | Bengaluru</title>
+      <title>ANSTAT | Custom Software, AI Automation &amp; Growth Solutions | Bengaluru</title>
       <meta
         name="description"
-        content="Integrated technology and growth solutions company in Bengaluru. We engineer custom software, applied AI solutions, digital marketing campaigns, and business execution for growing companies."
+        content="Integrated technology, AI automation, and business growth solutions company in Bengaluru. Custom software, autonomous AI agents, consulting, digital marketing, and OREN AI Skills Marketplace."
       />
       <meta
         name="keywords"
-        content="digital marketing agency Bengaluru, software development company Bangalore, custom AI solutions, performance marketing, commercial videography, SEO agency Bengaluru, business consulting, ANSTAT"
+        content="AI automation company in Bangalore, custom software development Bengaluru, workflow automation services, business process consulting, digital marketing agency Bengaluru, OREN marketplace, ANSTAT"
       />
       <link rel="canonical" href="https://anstat.co.in/" />
 
@@ -119,7 +122,7 @@ const Home = () => (
           "logo": "https://anstat.co.in/AnLogo.png",
           "image": "https://anstat.co.in/AnLogo.png",
           "description":
-            "Integrated technology and growth solutions company in Bengaluru providing custom software engineering, applied AI, digital marketing, videography, and business consulting.",
+            "Integrated technology, AI automation, and business growth solutions company in Bengaluru providing custom software engineering, applied AI, consulting, digital marketing, and the OREN AI Skills Marketplace.",
           "email": "connect@anstat.co.in",
           "telephone": "+919019731057",
           "priceRange": "₹₹₹ (Custom Milestone Scopes from ₹35,000)",
@@ -129,25 +132,25 @@ const Home = () => (
             "addressLocality": "Bengaluru",
             "addressRegion": "Karnataka",
             "postalCode": "560001",
-            "addressCountry": "IN"
+            "addressCountry": "IN",
           },
           "areaServed": [
             { "@type": "City", "name": "Bengaluru" },
             { "@type": "City", "name": "Bangalore" },
             { "@type": "AdministrativeArea", "name": "Karnataka" },
-            { "@type": "Country", "name": "India" }
+            { "@type": "Country", "name": "India" },
           ],
           "knowsAbout": [
-            "Digital Marketing",
-            "Search Engine Optimization (SEO)",
-            "Performance Marketing",
-            "Social Media Management",
-            "Commercial Videography",
+            "Workflow Automation",
+            "Sales & Outreach Automation",
             "Custom Software Development",
             "Applied Artificial Intelligence",
             "Autonomous AI Agents",
             "Business Consulting",
-            "Operations Improvement"
+            "Business Process Optimization",
+            "Digital Marketing",
+            "Search Engine Optimization (SEO)",
+            "OREN AI Skills Marketplace",
           ],
           "contactPoint": [
             {
@@ -160,13 +163,14 @@ const Home = () => (
                 "@type": "OpeningHoursSpecification",
                 "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
                 "opens": "09:00",
-                "closes": "18:00"
-              }
-            }
+                "closes": "18:00",
+              },
+            },
           ],
           "sameAs": [
             "https://www.linkedin.com/company/anstat-in",
-            "https://twitter.com/anstat"
+            "https://twitter.com/anstat",
+            "https://oren.anstat.co.in/",
           ],
           "hasOfferCatalog": {
             "@type": "OfferCatalog",
@@ -177,47 +181,51 @@ const Home = () => (
                 "itemOffered": {
                   "@type": "Service",
                   "name": "Custom Software Development",
-                  "url": "https://anstat.co.in/software-development"
+                  "url": "https://anstat.co.in/software-development",
                 },
                 "priceCurrency": "INR",
                 "price": "50000",
-                "description": "Milestone-based custom web and software engineering scopes starting from ₹50,000 per milestone."
+                "description":
+                  "Milestone-based custom web and software engineering scopes starting from ₹50,000 per milestone.",
               },
               {
                 "@type": "Offer",
                 "itemOffered": {
                   "@type": "Service",
                   "name": "Applied AI Solutions & Autonomous Agents",
-                  "url": "https://anstat.co.in/ai-solutions"
+                  "url": "https://anstat.co.in/ai-solutions",
                 },
                 "priceCurrency": "INR",
                 "price": "75000",
-                "description": "Implementation sprints for enterprise AI and autonomous workflows starting from ₹75,000 per sprint."
+                "description":
+                  "Implementation sprints for enterprise AI and autonomous workflows starting from ₹75,000 per sprint.",
               },
               {
                 "@type": "Offer",
                 "itemOffered": {
                   "@type": "Service",
                   "name": "Digital Marketing Agency Bengaluru",
-                  "url": "https://anstat.co.in/marketing-agency-bengaluru"
+                  "url": "https://anstat.co.in/marketing-agency-bengaluru",
                 },
                 "priceCurrency": "INR",
                 "price": "35000",
-                "description": "Monthly performance marketing and SEO growth retainers starting from ₹35,000 per month."
+                "description":
+                  "Monthly performance marketing and SEO growth retainers starting from ₹35,000 per month.",
               },
               {
                 "@type": "Offer",
                 "itemOffered": {
                   "@type": "Service",
                   "name": "Commercial Media & Videography",
-                  "url": "https://anstat.co.in/media-production"
+                  "url": "https://anstat.co.in/media-production",
                 },
                 "priceCurrency": "INR",
                 "price": "30000",
-                "description": "Cinema-grade 4K production packages starting from ₹30,000 per production day."
-              }
-            ]
-          }
+                "description":
+                  "Cinema-grade 4K production packages starting from ₹30,000 per production day.",
+              },
+            ],
+          },
         })}
       </script>
 
@@ -229,10 +237,10 @@ const Home = () => (
           "@id": "https://anstat.co.in/#website",
           "url": "https://anstat.co.in",
           "name": "ANSTAT",
-          "description": "Technology, AI and Business Growth Solutions",
+          "description": "Custom Software, AI Automation, Business Consulting & OREN Marketplace",
           "publisher": {
-            "@id": "https://anstat.co.in/#organization"
-          }
+            "@id": "https://anstat.co.in/#organization",
+          },
         })}
       </script>
 
@@ -241,11 +249,11 @@ const Home = () => (
       <meta property="og:url" content="https://anstat.co.in/" />
       <meta
         property="og:title"
-        content="ANSTAT | Technology, AI & Business Growth Solutions | Bengaluru"
+        content="ANSTAT | Custom Software, AI Automation & Growth Solutions | Bengaluru"
       />
       <meta
         property="og:description"
-        content="Integrated technology and growth solutions company in Bengaluru. We engineer custom software, applied AI solutions, digital marketing campaigns, and business execution for growing companies."
+        content="Integrated technology, AI automation, and business growth solutions company in Bengaluru. Custom software, autonomous AI agents, consulting, digital marketing, and OREN AI Skills Marketplace."
       />
       <meta property="og:image" content="https://anstat.co.in/AnLogo.png" />
 
@@ -255,11 +263,11 @@ const Home = () => (
       <meta name="twitter:url" content="https://anstat.co.in/" />
       <meta
         name="twitter:title"
-        content="ANSTAT | Technology, AI & Business Growth Solutions | Bengaluru"
+        content="ANSTAT | Custom Software, AI Automation & Growth Solutions | Bengaluru"
       />
       <meta
         name="twitter:description"
-        content="Integrated technology and growth solutions company in Bengaluru. We engineer custom software, applied AI solutions, digital marketing campaigns, and business execution for growing companies."
+        content="Integrated technology, AI automation, and business growth solutions company in Bengaluru."
       />
       <meta name="twitter:image" content="https://anstat.co.in/AnLogo.png" />
     </Helmet>
@@ -268,6 +276,7 @@ const Home = () => (
     <Hero />
     <Systems />
     <SelectedWork />
+    <OrenSpotlight />
     <WhyAnstat />
     <Process />
     <Credibility />
@@ -300,9 +309,13 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/services" element={<Services />} />
+              <Route path="/marketplace" element={<Marketplace />} />
               <Route path="/case-studies" element={<CaseStudies />} />
+              <Route path="/case-studies/:slug" element={<CaseStudyDetail />} />
               <Route path="/about" element={<About />} />
+              <Route path="/research" element={<ResearchHub />} />
               <Route path="/research/ai-startup-architecture" element={<Research />} />
+              <Route path="/research/:slug" element={<ResearchArticle />} />
               <Route path="/faq" element={<FAQ />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/privacy" element={<Privacy />} />

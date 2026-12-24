@@ -31,12 +31,12 @@ const sharedNavbarHtml = (activeRoute = '/') => `
         <nav aria-label="Main Navigation" class="hidden lg:flex items-center gap-1 xl:gap-2">
           <a href="/" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">Home</a>
           <a href="/services" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/services' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">Services</a>
-          <a href="/marketing-agency-bengaluru" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/marketing-agency-bengaluru' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">Marketing Agency</a>
-          <a href="/software-development" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/software-development' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">Software</a>
-          <a href="/ai-solutions" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/ai-solutions' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">AI Solutions</a>
-          <a href="/case-studies" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/case-studies' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">Case Studies</a>
+          <a href="/case-studies" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute.startsWith('/case-studies') ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">Our Work</a>
+          <a href="https://oren.anstat.co.in/" target="_blank" rel="noopener noreferrer" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors text-[#18372A] hover:text-[#16804A]">OREN Marketplace</a>
+          <a href="/marketplace" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/marketplace' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">OREN Overview</a>
+          <a href="/research" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute.startsWith('/research') ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">Research</a>
           <a href="/about" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/about' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">About</a>
-          <a href="/contact" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/contact' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">Contact</a>
+          <a href="/faq" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/faq' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">FAQ</a>
         </nav>
         <div class="hidden lg:flex items-center gap-3">
           <a href="/#enquiry" class="btn-primary text-xs py-2.5 px-5 shadow-xs">
@@ -79,13 +79,16 @@ const sharedFooterHtml = `
           </ul>
         </div>
         <div>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-[#18372A] mb-4">Company &amp; Work</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#18372A] mb-4">Work &amp; Ecosystem</h3>
           <ul class="space-y-2.5 text-sm">
-            <li><a href="/about" class="hover:text-[#16804A] transition-colors">About ANSTAT</a></li>
+            <li><a href="https://oren.anstat.co.in/" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#16804A] hover:underline">OREN Marketplace &rarr;</a></li>
+            <li><a href="/marketplace" class="hover:text-[#16804A] transition-colors">What is OREN?</a></li>
             <li><a href="/case-studies" class="hover:text-[#16804A] transition-colors">Selected Client Work</a></li>
-            <li><a href="/research/ai-startup-architecture" class="hover:text-[#16804A] transition-colors">Research &amp; Architecture</a></li>
-            <li><a href="/faq" class="hover:text-[#16804A] transition-colors">Frequently Asked Questions</a></li>
-            <li><a href="/contact" class="hover:text-[#16804A] transition-colors">Project Enquiry</a></li>
+            <li><a href="/case-studies/mapo-spatial" class="hover:text-[#16804A] transition-colors">Mapo Spatial Partnership</a></li>
+            <li><a href="/case-studies/scoopful" class="hover:text-[#16804A] transition-colors">Scoopful Case Study</a></li>
+            <li><a href="/research" class="hover:text-[#16804A] transition-colors">Research &amp; Insights</a></li>
+            <li><a href="/about" class="hover:text-[#16804A] transition-colors">About ANSTAT</a></li>
+            <li><a href="/faq" class="hover:text-[#16804A] transition-colors">FAQ</a></li>
           </ul>
         </div>
         <div>
@@ -264,11 +267,10 @@ const routePages = [
               <span class="text-[#16804A] text-xs font-bold tracking-[0.2em] uppercase">ANSTAT | Technology, AI and Business Growth</span>
             </div>
             <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold text-[#18372A] tracking-tight leading-[1.08] mb-6">
-              Technology. Intelligence. <br class="hidden sm:block" />
-              <span class="text-[#16804A]">Growth.</span>
+              Engineering, Automation &amp; Growth <span class="text-[#16804A]">Built for Real Operations.</span>
             </h1>
             <p class="text-lg sm:text-xl md:text-2xl text-[#435149] max-w-3xl mx-auto mb-10 font-normal leading-relaxed">
-              From custom software and intelligent AI solutions to marketing campaigns and business execution, ANSTAT helps organizations turn ideas into practical commercial outcomes.
+              ANSTAT helps growing businesses and engineering teams eliminate manual bottlenecks, build custom software and AI workflows, and convert demand into measurable enquiries—with 100% client IP ownership.
             </p>
             <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
               <a href="#enquiry" class="btn-primary w-full sm:w-auto text-base py-3.5 px-8 shadow-md">
@@ -349,9 +351,21 @@ const routePages = [
               <p class="text-base sm:text-lg text-[#435149]">Real systems engineered for ambitious clients across education, digital commerce, food wholesale, and software studios.</p>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="p-6 bg-[#E8F3EB]/60 border-2 border-[#C4DFC9] rounded-2xl md:col-span-3">
+                <span class="text-xs font-bold text-[#16804A] uppercase block mb-1">Official Consulting &amp; Automation Partner</span>
+                <h3 class="font-bold text-[#18372A] text-xl mb-2"><a href="/case-studies/mapo-spatial" class="hover:underline">Mapo Spatial | Official Consulting &amp; Automation Partnership</a></h3>
+                <p class="text-sm text-[#435149] mb-3">ANSTAT is the Official Consulting &amp; Automation Partner for Mapo Spatial (mapospatial.com), supporting business consulting, operational improvement, automation, engineering implementation, and business process optimization.</p>
+                <span class="text-xs text-[#68766E]">Business Consulting, Process Optimization, Workflow Automation</span>
+              </div>
+              <div class="p-6 bg-[#F4F7F4] border border-[#E1E9E2] rounded-2xl">
+                <span class="text-xs font-bold text-[#16804A] uppercase block mb-1">Food &amp; Beverage &bull; Sales Automation</span>
+                <h3 class="font-bold text-[#18372A] text-lg mb-2"><a href="/case-studies/scoopful" class="hover:underline">Scoopful | Sales &amp; Outreach Automation</a></h3>
+                <p class="text-sm text-[#435149] mb-4">Automated sales and outreach operations across Scoopful&apos;s B2B partnership channels.</p>
+                <span class="text-xs text-[#68766E]">Sales Automation, Outreach Automation</span>
+              </div>
               <div class="p-6 bg-[#F4F7F4] border border-[#E1E9E2] rounded-2xl">
                 <span class="text-xs font-bold text-[#16804A] uppercase block mb-1">Education &amp; Admissions</span>
-                <h3 class="font-bold text-[#18372A] text-lg mb-2">UK GradLink Portal</h3>
+                <h3 class="font-bold text-[#18372A] text-lg mb-2"><a href="/case-studies/uk-gradlink" class="hover:underline">UK GradLink Portal</a></h3>
                 <p class="text-sm text-[#435149] mb-4">Centralized international admissions platform and document review assistant eliminating intake bottlenecks.</p>
                 <span class="text-xs text-[#68766E]">React, Node.js, PostgreSQL</span>
               </div>
@@ -386,8 +400,24 @@ const routePages = [
                 <span class="text-xs text-[#68766E]">React, Vite, Technical SEO</span>
               </div>
             </div>
-            <div class="text-center mt-12">
+            <div class="text-center mt-12 flex flex-wrap justify-center gap-4">
               <a href="/case-studies" class="btn-secondary py-3 px-8 text-sm">View Detailed Case Studies &rarr;</a>
+              <a href="/marketplace" class="btn-primary py-3 px-8 text-sm">Discover OREN Marketplace &rarr;</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- OREN Marketplace Spotlight -->
+        <section class="py-16 px-4 sm:px-6 lg:px-8 bg-[#F4F7F4]/70 border-t border-[#E1E9E2]">
+          <div class="max-w-5xl mx-auto text-center">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#16804A] block mb-2">ANSTAT Product Ecosystem</span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-[#18372A] mb-4">OREN Marketplace: Specialist Skills for AI Agents</h2>
+            <p class="text-sm sm:text-base text-[#435149] max-w-2xl mx-auto mb-6">
+              Explore downloadable SKILL.md ZIP packages across Outreach Intelligence, Precision Web Craft, ATELIER, STORYFORGE, and SEO Intelligence at oren.anstat.co.in.
+            </p>
+            <div class="flex flex-wrap justify-center gap-3">
+              <a href="https://oren.anstat.co.in/" target="_blank" rel="noopener noreferrer" class="btn-primary py-3 px-6 text-sm">Explore OREN Marketplace</a>
+              <a href="/marketplace" class="btn-secondary py-3 px-6 text-sm">What is OREN?</a>
             </div>
           </div>
         </section>
@@ -1080,9 +1110,9 @@ const routePages = [
               </p>
             </div>
             <div class="p-6 bg-white border border-[#E1E9E2] rounded-2xl shadow-xs">
-              <h2 class="text-xl font-bold text-[#18372A] mb-3">Who owns the code, intellectual property, and media assets?</h2>
+              <h2 class="text-xl font-bold text-[#18372A] mb-3">What is OREN Marketplace?</h2>
               <p class="text-sm text-[#435149] leading-relaxed">
-                You do. Upon project completion and milestone sign-off, the client retains 100% intellectual property ownership of all custom code, design files, databases, and produced media assets. We deliver complete source repositories and deployment documentation.
+                OREN (oren.anstat.co.in) is ANSTAT&apos;s AI skills marketplace offering downloadable specialist SKILL.md packages across Outreach Intelligence, Precision Web Craft, ATELIER, STORYFORGE, and SEO Intelligence.
               </p>
             </div>
           </div>
@@ -1245,6 +1275,241 @@ const routePages = [
       </main>
       ${sharedFooterHtml}
     `
+  },
+
+  // 15. OREN Marketplace Landing Page
+  {
+    route: '/marketplace',
+    outPath: path.join(outDir, 'marketplace', 'index.html'),
+    canonical: 'https://anstat.co.in/marketplace',
+    markdownUrl: 'https://anstat.co.in/markdown/marketplace.md',
+    title: 'OREN Marketplace | Specialist AI Skills by ANSTAT',
+    description: 'Discover OREN, an AI skills marketplace by ANSTAT. Explore five free downloadable specialist AI skill packages across outreach research, web craft, graphic design, copywriting, and SEO.',
+    keywords: 'OREN marketplace, OREN by ANSTAT, AI skills marketplace, SKILL.md packages, AI agent skills',
+    schemaGraph: [
+      organizationEntity,
+      websiteEntity,
+      {
+        "@type": "WebPage",
+        "@id": "https://anstat.co.in/marketplace#webpage",
+        "url": "https://anstat.co.in/marketplace",
+        "name": "OREN Marketplace | Specialist AI Skills by ANSTAT",
+        "description": "Introduction to OREN, ANSTAT's AI skills marketplace at oren.anstat.co.in."
+      }
+    ],
+    bodyHtml: `
+      ${sharedNavbarHtml('/marketplace')}
+      <main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-5xl mx-auto text-center">
+          <div class="badge-emerald mb-4">OREN by ANSTAT &bull; AI Skills Marketplace</div>
+          <h1 class="text-4xl sm:text-6xl font-extrabold text-[#18372A] tracking-tight mb-6">Intelligence, Engineered into Skills.</h1>
+          <p class="text-lg text-[#435149] max-w-3xl mx-auto mb-8">Discover OREN, an AI skills marketplace by ANSTAT. Explore five free downloadable specialist skill packages for Outreach Intelligence, Precision Web Craft, ATELIER, STORYFORGE, and SEO Intelligence.</p>
+          <div class="flex flex-wrap justify-center gap-4">
+            <a href="https://oren.anstat.co.in/" target="_blank" rel="noopener noreferrer" class="btn-primary py-3.5 px-8 text-base">Explore OREN Marketplace</a>
+            <a href="/ai-solutions" class="btn-secondary py-3.5 px-8 text-base">Custom AI Solutions</a>
+          </div>
+        </div>
+      </main>
+      ${sharedFooterHtml}
+    `
+  },
+
+  // 16. Case Study: Mapo Spatial
+  {
+    route: '/case-studies/mapo-spatial',
+    outPath: path.join(outDir, 'case-studies', 'mapo-spatial', 'index.html'),
+    canonical: 'https://anstat.co.in/case-studies/mapo-spatial',
+    markdownUrl: 'https://anstat.co.in/markdown/case-studies/mapo-spatial.md',
+    title: 'Mapo Spatial | Official Consulting & Automation Partnership | ANSTAT',
+    description: 'ANSTAT is the Official Consulting & Automation Partner for Mapo Spatial across business consulting, operational improvement, automation, engineering implementation, and process optimization.',
+    keywords: 'Mapo Spatial, ANSTAT consulting partner, automation partner, geospatial engineering operations',
+    schemaGraph: [
+      organizationEntity,
+      websiteEntity,
+      {
+        "@type": "Article",
+        "@id": "https://anstat.co.in/case-studies/mapo-spatial#article",
+        "headline": "Mapo Spatial | Official Consulting & Automation Partnership",
+        "url": "https://anstat.co.in/case-studies/mapo-spatial",
+        "author": { "@id": "https://anstat.co.in/#organization" }
+      }
+    ],
+    bodyHtml: `
+      ${sharedNavbarHtml('/case-studies')}
+      <main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto">
+          <div class="badge-emerald mb-4">Official Consulting &amp; Automation Partner</div>
+          <h1 class="text-4xl sm:text-5xl font-extrabold text-[#18372A] tracking-tight mb-6">Mapo Spatial | Official Consulting &amp; Automation Partnership</h1>
+          <p class="text-lg text-[#435149] mb-6">ANSTAT is the Official Consulting &amp; Automation Partner for Mapo Spatial (mapospatial.com), collaborating at the intersection of business consulting, operational improvement, workflow automation, engineering implementation, and business process optimization.</p>
+          <a href="/contact" class="btn-primary py-3 px-6 text-sm">Discuss a Consulting Partnership</a>
+        </div>
+      </main>
+      ${sharedFooterHtml}
+    `
+  },
+
+  // 17. Case Study: Scoopful
+  {
+    route: '/case-studies/scoopful',
+    outPath: path.join(outDir, 'case-studies', 'scoopful', 'index.html'),
+    canonical: 'https://anstat.co.in/case-studies/scoopful',
+    markdownUrl: 'https://anstat.co.in/markdown/case-studies/scoopful.md',
+    title: 'Scoopful | Sales & Outreach Automation | Case Study | ANSTAT',
+    description: 'How ANSTAT helped automate Scoopful sales and outreach operations across B2B partnership channels.',
+    keywords: 'Scoopful, sales automation, outreach automation, ANSTAT case study',
+    schemaGraph: [
+      organizationEntity,
+      websiteEntity,
+      {
+        "@type": "Article",
+        "@id": "https://anstat.co.in/case-studies/scoopful#article",
+        "headline": "Scoopful | Sales & Outreach Automation",
+        "url": "https://anstat.co.in/case-studies/scoopful",
+        "author": { "@id": "https://anstat.co.in/#organization" }
+      }
+    ],
+    bodyHtml: `
+      ${sharedNavbarHtml('/case-studies')}
+      <main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto">
+          <div class="badge-emerald mb-4">Sales &amp; Outreach Automation</div>
+          <h1 class="text-4xl sm:text-5xl font-extrabold text-[#18372A] tracking-tight mb-6">Scoopful | Sales &amp; Outreach Automation</h1>
+          <p class="text-lg text-[#435149] mb-6">ANSTAT partnered with Bengaluru handcrafted ice cream brand Scoopful (scoopful.in) to structure and automate sales and outreach workflows across B2B partnership channels.</p>
+          <a href="/contact" class="btn-primary py-3 px-6 text-sm">Automate Your Sales Workflows</a>
+        </div>
+      </main>
+      ${sharedFooterHtml}
+    `
+  },
+
+  // 18. Case Study: Dusk Enterprise
+  {
+    route: '/case-studies/dusk-enterprise',
+    outPath: path.join(outDir, 'case-studies', 'dusk-enterprise', 'index.html'),
+    canonical: 'https://anstat.co.in/case-studies/dusk-enterprise',
+    markdownUrl: 'https://anstat.co.in/markdown/case-studies.md',
+    title: 'Dusk Enterprise Digital Platform | Case Study | ANSTAT',
+    description: 'Digital showcase platform and interactive 3D SaaS product demonstration funnels engineered for Dusk Enterprise.',
+    keywords: 'Dusk Enterprise, SaaS web platform, ANSTAT case study',
+    schemaGraph: [organizationEntity, websiteEntity],
+    bodyHtml: `${sharedNavbarHtml('/case-studies')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-4xl mx-auto"><h1 class="text-4xl font-extrabold text-[#18372A] mb-6">Dusk Enterprise Digital Platform &amp; Interactive Software Showcase</h1><p class="text-lg text-[#435149] mb-6">Modern digital showcase platform engineered for Dusk Enterprise (duskenterprise.com).</p><a href="/case-studies" class="btn-secondary py-3 px-6 text-sm">Back to Our Work</a></div></main>${sharedFooterHtml}`
+  },
+
+  // 19. Case Study: Universal PU College
+  {
+    route: '/case-studies/universal-pu-college',
+    outPath: path.join(outDir, 'case-studies', 'universal-pu-college', 'index.html'),
+    canonical: 'https://anstat.co.in/case-studies/universal-pu-college',
+    markdownUrl: 'https://anstat.co.in/markdown/case-studies.md',
+    title: 'Universal PU College Admissions Portal | Case Study | ANSTAT',
+    description: 'Modern academic portal and admissions pipeline engineered for Universal PU College Ramanagara (upuc.in).',
+    keywords: 'Universal PU College, upuc.in, admissions portal, ANSTAT case study',
+    schemaGraph: [organizationEntity, websiteEntity],
+    bodyHtml: `${sharedNavbarHtml('/case-studies')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-4xl mx-auto"><h1 class="text-4xl font-extrabold text-[#18372A] mb-6">Universal PU College Admissions Portal &amp; Academic Platform</h1><p class="text-lg text-[#435149] mb-6">Modern academic portal engineered for Universal Pre University College Ramanagara (upuc.in).</p><a href="/case-studies" class="btn-secondary py-3 px-6 text-sm">Back to Our Work</a></div></main>${sharedFooterHtml}`
+  },
+
+  // 20. Case Study: UK GradLink
+  {
+    route: '/case-studies/uk-gradlink',
+    outPath: path.join(outDir, 'case-studies', 'uk-gradlink', 'index.html'),
+    canonical: 'https://anstat.co.in/case-studies/uk-gradlink',
+    markdownUrl: 'https://anstat.co.in/markdown/case-studies.md',
+    title: 'UK GradLink Admissions Platform | Case Study | ANSTAT',
+    description: 'Centralized student admissions portal and document processing workflow for UK GradLink.',
+    keywords: 'UK GradLink, admissions platform, document workflow, ANSTAT case study',
+    schemaGraph: [organizationEntity, websiteEntity],
+    bodyHtml: `${sharedNavbarHtml('/case-studies')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-4xl mx-auto"><h1 class="text-4xl font-extrabold text-[#18372A] mb-6">UK GradLink Admissions Platform &amp; Document Assistant</h1><p class="text-lg text-[#435149] mb-6">Centralized application management portal and document processing assistant for UK GradLink.</p><a href="/case-studies" class="btn-secondary py-3 px-6 text-sm">Back to Our Work</a></div></main>${sharedFooterHtml}`
+  },
+
+  // 21. Case Study: LVBL
+  {
+    route: '/case-studies/lvbl',
+    outPath: path.join(outDir, 'case-studies', 'lvbl', 'index.html'),
+    canonical: 'https://anstat.co.in/case-studies/lvbl',
+    markdownUrl: 'https://anstat.co.in/markdown/case-studies.md',
+    title: 'LVBL Digital Commerce & Infrastructure | Case Study | ANSTAT',
+    description: 'Digital commerce platform, catalog synchronization, and customer acquisition funnels for LVBL.',
+    keywords: 'LVBL, digital commerce, ANSTAT case study',
+    schemaGraph: [organizationEntity, websiteEntity],
+    bodyHtml: `${sharedNavbarHtml('/case-studies')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-4xl mx-auto"><h1 class="text-4xl font-extrabold text-[#18372A] mb-6">LVBL Digital Commerce &amp; Brand Infrastructure</h1><p class="text-lg text-[#435149] mb-6">Full-stack digital commerce presence and customer acquisition infrastructure for LVBL.</p><a href="/case-studies" class="btn-secondary py-3 px-6 text-sm">Back to Our Work</a></div></main>${sharedFooterHtml}`
+  },
+
+  // 22. Case Study: Coastal Catch Co.
+  {
+    route: '/case-studies/coastal-catch',
+    outPath: path.join(outDir, 'case-studies', 'coastal-catch', 'index.html'),
+    canonical: 'https://anstat.co.in/case-studies/coastal-catch',
+    markdownUrl: 'https://anstat.co.in/markdown/case-studies.md',
+    title: 'Coastal Catch Co. Commercial Videography & Funnel | Case Study | ANSTAT',
+    description: 'Cinema-grade 4K commercial videography and B2B buyer acquisition funnels for Coastal Catch Co.',
+    keywords: 'Coastal Catch Co, commercial videography, ANSTAT case study',
+    schemaGraph: [organizationEntity, websiteEntity],
+    bodyHtml: `${sharedNavbarHtml('/case-studies')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-4xl mx-auto"><h1 class="text-4xl font-extrabold text-[#18372A] mb-6">Coastal Catch Co. Commercial Videography &amp; Funnel</h1><p class="text-lg text-[#435149] mb-6">Integrated commercial videography and targeted inbound acquisition campaigns for Coastal Catch Co.</p><a href="/case-studies" class="btn-secondary py-3 px-6 text-sm">Back to Our Work</a></div></main>${sharedFooterHtml}`
+  },
+
+  // 23. Case Study: NEB Agency
+  {
+    route: '/case-studies/neb-agency',
+    outPath: path.join(outDir, 'case-studies', 'neb-agency', 'index.html'),
+    canonical: 'https://anstat.co.in/case-studies/neb-agency',
+    markdownUrl: 'https://anstat.co.in/markdown/case-studies.md',
+    title: 'NEB Agency Inbound Portal | Case Study | ANSTAT',
+    description: 'Digital property portfolio and structured inquiry routing for NEB Agency.',
+    keywords: 'NEB Agency, inbound portal, ANSTAT case study',
+    schemaGraph: [organizationEntity, websiteEntity],
+    bodyHtml: `${sharedNavbarHtml('/case-studies')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-4xl mx-auto"><h1 class="text-4xl font-extrabold text-[#18372A] mb-6">NEB Agency Inbound Portal &amp; Targeted Acquisition</h1><p class="text-lg text-[#435149] mb-6">Digital property portfolio with structured inquiry routing and search advertising.</p><a href="/case-studies" class="btn-secondary py-3 px-6 text-sm">Back to Our Work</a></div></main>${sharedFooterHtml}`
+  },
+
+  // 24. Research Hub
+  {
+    route: '/research',
+    outPath: path.join(outDir, 'research', 'index.html'),
+    canonical: 'https://anstat.co.in/research',
+    markdownUrl: 'https://anstat.co.in/markdown/research.md',
+    title: 'Research & Engineering Insights | AI, Automation & Software | ANSTAT',
+    description: 'Explore ANSTAT technical research and practical guides on AI architecture, sales and outreach automation, custom AI agents, and software engineering strategy.',
+    keywords: 'ANSTAT research, AI engineering guides, sales automation, custom AI agents, custom software vs SaaS',
+    schemaGraph: [organizationEntity, websiteEntity],
+    bodyHtml: `${sharedNavbarHtml('/research')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-5xl mx-auto"><h1 class="text-4xl sm:text-6xl font-extrabold text-[#18372A] mb-6">Research &amp; Engineering Insights</h1><ul class="space-y-4"><li><a href="/research/ai-startup-architecture" class="text-lg font-bold text-[#16804A] hover:underline">The Architecture of Scalable AI Startups</a></li><li><a href="/research/sales-and-outreach-automation" class="text-lg font-bold text-[#16804A] hover:underline">Automating Sales and Outreach Workflows Without Losing Relevance</a></li><li><a href="/research/custom-ai-agents-for-business" class="text-lg font-bold text-[#16804A] hover:underline">When a Business Should Build a Custom AI Agent vs Deterministic Automation</a></li><li><a href="/research/custom-software-vs-saas" class="text-lg font-bold text-[#16804A] hover:underline">Custom Software vs Off-the-Shelf SaaS: A Practical Decision Framework</a></li></ul></div></main>${sharedFooterHtml}`
+  },
+
+  // 25. Research Article: Sales & Outreach Automation
+  {
+    route: '/research/sales-and-outreach-automation',
+    outPath: path.join(outDir, 'research', 'sales-and-outreach-automation', 'index.html'),
+    canonical: 'https://anstat.co.in/research/sales-and-outreach-automation',
+    markdownUrl: 'https://anstat.co.in/markdown/research/sales-and-outreach-automation.md',
+    title: 'Automating Sales and Outreach Workflows Without Losing Relevance | ANSTAT',
+    description: 'How growing B2B and consumer brands replace fragmented spreadsheets and manual follow-ups with structured prospect qualification and reliable outreach sequences.',
+    keywords: 'sales automation, outreach automation, B2B outreach workflows, ANSTAT research',
+    schemaGraph: [organizationEntity, websiteEntity],
+    bodyHtml: `${sharedNavbarHtml('/research')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-4xl mx-auto"><h1 class="text-4xl font-extrabold text-[#18372A] mb-6">Automating Sales and Outreach Workflows Without Losing Relevance</h1><p class="text-lg text-[#435149] mb-6">How growing B2B and consumer brands replace fragmented spreadsheets with structured prospect qualification, reliable outreach sequences, and clean human handoffs.</p><a href="/case-studies/scoopful" class="btn-primary py-3 px-6 text-sm">See Scoopful Case Study</a></div></main>${sharedFooterHtml}`
+  },
+
+  // 26. Research Article: Custom AI Agents
+  {
+    route: '/research/custom-ai-agents-for-business',
+    outPath: path.join(outDir, 'research', 'custom-ai-agents-for-business', 'index.html'),
+    canonical: 'https://anstat.co.in/research/custom-ai-agents-for-business',
+    markdownUrl: 'https://anstat.co.in/markdown/research/custom-ai-agents-for-business.md',
+    title: 'When a Business Should Build a Custom AI Agent vs Deterministic Automation | ANSTAT',
+    description: 'A practical decision framework for choosing between deterministic workflow automation, portable AI skills, and stateful autonomous AI agents.',
+    keywords: 'custom AI agents, workflow automation, AI implementation framework, ANSTAT research',
+    schemaGraph: [organizationEntity, websiteEntity],
+    bodyHtml: `${sharedNavbarHtml('/research')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-4xl mx-auto"><h1 class="text-4xl font-extrabold text-[#18372A] mb-6">When a Business Should Build a Custom AI Agent vs Deterministic Automation</h1><p class="text-lg text-[#435149] mb-6">A practical framework for choosing between deterministic workflow automation, portable AI skills like OREN, and stateful custom AI agents.</p><a href="/ai-solutions" class="btn-primary py-3 px-6 text-sm">Explore ANSTAT AI Solutions</a></div></main>${sharedFooterHtml}`
+  },
+
+  // 27. Research Article: Custom Software vs SaaS
+  {
+    route: '/research/custom-software-vs-saas',
+    outPath: path.join(outDir, 'research', 'custom-software-vs-saas', 'index.html'),
+    canonical: 'https://anstat.co.in/research/custom-software-vs-saas',
+    markdownUrl: 'https://anstat.co.in/markdown/research/custom-software-vs-saas.md',
+    title: 'Custom Software vs Off-the-Shelf SaaS: A Practical Decision Framework | ANSTAT',
+    description: 'How growing companies evaluate when to adopt standard SaaS tools and when bespoke software engineering eliminates operational workarounds.',
+    keywords: 'custom software vs SaaS, bespoke software development, ANSTAT research',
+    schemaGraph: [organizationEntity, websiteEntity],
+    bodyHtml: `${sharedNavbarHtml('/research')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-4xl mx-auto"><h1 class="text-4xl font-extrabold text-[#18372A] mb-6">Custom Software vs Off-the-Shelf SaaS: A Practical Decision Framework</h1><p class="text-lg text-[#435149] mb-6">Evaluating when standard SaaS works best and when custom software engineering eliminates manual workarounds.</p><a href="/software-development" class="btn-primary py-3 px-6 text-sm">Explore Software Development</a></div></main>${sharedFooterHtml}`
   }
 ];
 
