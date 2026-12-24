@@ -152,12 +152,12 @@ export default function CaseStudies() {
           />
 
           {/* Hero Section */}
-          <div className="text-center max-w-3xl mx-auto mb-14">
+          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
             <div className="badge-emerald mb-4">Evidence-Based Portfolio</div>
-            <h1 className="text-4xl sm:text-6xl font-extrabold text-[#18372A] tracking-tight mb-4">
+            <h1 className="text-[1.875rem] leading-[1.12] sm:text-5xl lg:text-6xl font-extrabold text-[#18372A] tracking-tight mb-4">
               Our Work
             </h1>
-            <p className="text-xl sm:text-2xl font-bold text-[#16804A] mb-4">
+            <p className="text-lg sm:text-2xl font-bold text-[#16804A] mb-3 sm:mb-4">
               Strategic partnerships, engineered automation, and verifiable client outcomes.
             </p>
             <p className="text-base sm:text-lg text-[#435149] leading-relaxed">
@@ -168,11 +168,11 @@ export default function CaseStudies() {
           </div>
 
           {/* Category Filter Navigation */}
-          <div className="sticky top-20 z-30 bg-white/95 backdrop-blur-md py-4 mb-12 border-b border-[#E1E9E2]">
+          <div className="sticky top-16 sm:top-20 z-30 bg-white/95 backdrop-blur-md py-3 sm:py-4 mb-10 sm:mb-12 border-b border-[#E1E9E2]">
             <div
               role="tablist"
               aria-label="Filter projects by division"
-              className="flex flex-wrap items-center justify-center gap-2 max-w-4xl mx-auto"
+              className="flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-1 max-w-4xl mx-auto"
             >
               {categories.map((cat) => {
                 const isActive = selectedCategory === cat.id;
@@ -190,7 +190,7 @@ export default function CaseStudies() {
                     aria-controls="projects-grid"
                     tabIndex={0}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] focus-visible:ring-offset-2 ${
+                    className={`min-h-[44px] whitespace-nowrap flex-shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] focus-visible:ring-offset-2 ${
                       isActive
                         ? "bg-[#16804A] text-white border border-[#16804A] shadow-xs"
                         : "bg-[#F4F7F4] text-[#18372A] hover:bg-[#E8F3EB] border border-[#E1E9E2]"

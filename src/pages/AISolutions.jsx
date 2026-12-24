@@ -87,7 +87,7 @@ export default function AISolutions() {
                 ANSTAT AI &bull; Bengaluru, India
               </span>
             </div>
-            <h1 className="text-4xl sm:text-6xl font-extrabold text-[#18372A] tracking-tight leading-[1.1] mb-6">
+            <h1 className="text-[1.875rem] leading-[1.12] sm:text-5xl lg:text-6xl font-extrabold text-[#18372A] tracking-tight mb-5 sm:mb-6">
               Applied AI Solutions &amp; Autonomous Agents
             </h1>
 

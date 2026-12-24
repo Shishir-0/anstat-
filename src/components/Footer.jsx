@@ -276,11 +276,11 @@ export default function Footer() {
           <div>
             &copy; {new Date().getFullYear()} ANSTAT. All rights reserved. &bull; Bengaluru, India
           </div>
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <Link to="/privacy" className="hover:text-[#16804A] transition-colors">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-6">
+            <Link to="/privacy" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#16804A] transition-colors">
               Privacy Policy
             </Link>
-            <Link to="/terms" className="hover:text-[#16804A] transition-colors">
+            <Link to="/terms" className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-[#16804A] transition-colors">
               Terms of Service
             </Link>
             <span>Integrated Technology &amp; Growth</span>

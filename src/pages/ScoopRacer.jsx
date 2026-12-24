@@ -102,27 +102,27 @@ export default function ScoopRacer() {
 
       <Navbar />
 
-      <main className="pt-28 sm:pt-32">
+      <main className="pt-24 sm:pt-32">
         {/* SECTION 1: HERO */}
-        <section className="px-4 sm:px-6 lg:px-8 pb-12 bg-gradient-to-b from-[#E8F3EB]/70 via-[#FFF8FB]/60 to-white border-b border-[#E1E9E2]">
+        <section className="px-4 sm:px-6 lg:px-8 pb-10 sm:pb-12 bg-gradient-to-b from-[#E8F3EB]/70 via-[#FFF8FB]/60 to-white border-b border-[#E1E9E2]">
           <div className="max-w-7xl mx-auto">
             <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Scoop Racer" }]} />
 
             <div className="max-w-4xl mx-auto text-center">
-              <div className="inline-flex items-center gap-2 bg-[#18372A] text-white px-4 py-1.5 rounded-full text-xs font-extrabold tracking-widest uppercase mb-5 shadow-xs">
+              <div className="inline-flex items-center gap-2 bg-[#18372A] text-white px-4 py-1.5 rounded-full text-xs font-extrabold tracking-widest uppercase mb-4 sm:mb-5 shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-[#F472B6]" aria-hidden="true" />
                 <span>ANSTAT × SCOOPFUL</span>
               </div>
 
-              <h1 className="text-4xl sm:text-6xl font-extrabold text-[#18372A] tracking-tight leading-[1.05] mb-4">
+              <h1 className="text-[2rem] leading-[1.08] sm:text-5xl lg:text-6xl font-extrabold text-[#18372A] tracking-tight mb-3 sm:mb-4">
                 SCOOP RACER
               </h1>
 
-              <p className="text-xl sm:text-2xl font-bold text-[#16804A] mb-4">
+              <p className="text-lg sm:text-2xl font-bold text-[#16804A] mb-3 sm:mb-4">
                 &ldquo;Collect More. Race Faster. Win Ice Cream.&rdquo;
               </p>
 
-              <p className="text-base sm:text-lg text-[#435149] max-w-2xl mx-auto mb-8 leading-relaxed">
+              <p className="text-sm sm:text-lg text-[#435149] max-w-2xl mx-auto mb-6 sm:mb-8 leading-relaxed">
                 Race across three bustling lanes for 60 seconds, chain ice-cream streaks for multipliers, dodge city obstacles, and set a server-verified high score to win complimentary handcrafted ice cream from Scoopful.
               </p>
 

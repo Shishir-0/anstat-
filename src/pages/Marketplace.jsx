@@ -114,18 +114,18 @@ export default function Marketplace() {
           />
 
           {/* SECTION 1: Hero */}
-          <section className="text-center max-w-4xl mx-auto mb-16">
-            <div className="badge-emerald mb-5">
+          <section className="text-center max-w-4xl mx-auto mb-12 sm:mb-16">
+            <div className="badge-emerald mb-4 sm:mb-5">
               <span className="w-2 h-2 rounded-full bg-[#16804A] animate-pulse" aria-hidden="true" />
               <span>OREN by ANSTAT &bull; AI Skills Marketplace</span>
             </div>
 
-            <h1 className="text-4xl sm:text-6xl font-extrabold text-[#18372A] tracking-tight leading-[1.08] mb-6">
+            <h1 className="text-[1.875rem] leading-[1.12] sm:text-5xl lg:text-6xl font-extrabold text-[#18372A] tracking-tight mb-4 sm:mb-6">
               Intelligence, Engineered into{" "}
               <span className="text-[#16804A]">Skills.</span>
             </h1>
 
-            <p className="text-lg sm:text-xl text-[#435149] max-w-3xl mx-auto leading-relaxed mb-8">
+            <p className="text-base sm:text-xl text-[#435149] max-w-3xl mx-auto leading-relaxed mb-7 sm:mb-8">
               Discover OREN, an AI skills marketplace by ANSTAT. Explore specialized,
               downloadable skill packages designed to make AI agents and workflows more
               useful, structured, and productive across real professional disciplines.

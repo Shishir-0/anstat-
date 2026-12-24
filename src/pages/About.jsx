@@ -143,13 +143,13 @@ export default function About() {
 
       <Navbar />
 
-      <main className="pt-32 pb-24 px-4 sm:px-6 lg:px-8">
+      <main className="pt-24 sm:pt-32 pb-20 sm:pb-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
           <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "About" }]} />
           {/* Header */}
-          <header className="mb-20 text-center sm:text-left">
+          <header className="mb-12 sm:mb-20 text-center sm:text-left">
             <div className="badge-emerald mb-4">About ANSTAT</div>
-            <h1 className="text-4xl sm:text-6xl font-extrabold text-[#18372A] tracking-tight leading-tight mb-6">
+            <h1 className="text-[1.875rem] leading-[1.12] sm:text-5xl lg:text-6xl font-extrabold text-[#18372A] tracking-tight mb-5 sm:mb-6">
               Engineering the Systems That Move Businesses Forward
             </h1>
             <p className="text-lg sm:text-xl text-[#435149] font-normal leading-relaxed">

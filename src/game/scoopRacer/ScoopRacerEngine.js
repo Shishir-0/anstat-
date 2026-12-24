@@ -106,7 +106,9 @@ export class ScoopRacerEngine {
     this.scene.fog = new THREE.Fog("#E8F5EE", 42, 118);
 
     this.camera = new THREE.PerspectiveCamera(52, width / height, 0.2, 160);
-    this.camera.position.set(0, 6.2, -9.8);
+    this.cameraBaseY = 6.2;
+    this.cameraBaseZ = -9.8;
+    this.camera.position.set(0, this.cameraBaseY, this.cameraBaseZ);
     this.camera.lookAt(0, 1.4, 14);
 
     // Sunlit Arcade Lighting
@@ -603,6 +605,7 @@ export class ScoopRacerEngine {
 
     this.onHudUpdate?.({
       score: this.simState.score,
+      lane: this.simState.lane,
       lives: this.simState.lives,
       streak: this.simState.streak,
       multiplierLabel: formatMultiplier(this.simState.streak),
@@ -787,7 +790,8 @@ export class ScoopRacerEngine {
     }
 
     this.camera.position.x = THREE.MathUtils.lerp(this.camera.position.x, this.carVisualX * 0.48, Math.min(1, dt * 6)) + shakeX;
-    this.camera.position.y = 6.2 + shakeY;
+    this.camera.position.y = (this.cameraBaseY || 6.2) + shakeY;
+    this.camera.position.z = this.cameraBaseZ || -9.8;
     this.camera.lookAt(this.carVisualX * 0.3, 1.35, 14);
   }
 
@@ -800,7 +804,15 @@ export class ScoopRacerEngine {
     const width = this.canvas.clientWidth || 960;
     const height = this.canvas.clientHeight || 540;
     if (width <= 0 || height <= 0) return;
-    this.camera.aspect = width / height;
+    const aspect = width / height;
+    const isPortrait = aspect < 1;
+    this.camera.aspect = aspect;
+    // Widen FOV slightly on narrow portrait phones so all 3 lanes stay clear
+    this.camera.fov = isPortrait ? 65 : 52;
+    this.cameraBaseY = isPortrait ? 6.8 : 6.2;
+    this.cameraBaseZ = isPortrait ? -11.0 : -9.8;
+    this.camera.position.y = this.cameraBaseY;
+    this.camera.position.z = this.cameraBaseZ;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
   }

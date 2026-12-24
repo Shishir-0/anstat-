@@ -178,12 +178,12 @@ export default function FAQ() {
           />
 
           {/* Header */}
-          <div className="text-center max-w-3xl mx-auto mb-16">
+          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
             <div className="badge-emerald mb-4">Direct Answers</div>
-            <h1 className="text-4xl sm:text-6xl font-extrabold text-[#18372A] tracking-tight mb-6">
+            <h1 className="text-[1.875rem] leading-[1.12] sm:text-5xl lg:text-6xl font-extrabold text-[#18372A] tracking-tight mb-4 sm:mb-6">
               Frequently Asked Questions
             </h1>
-            <p className="text-lg text-[#435149] leading-relaxed">
+            <p className="text-base sm:text-lg text-[#435149] leading-relaxed">
               Clear, direct answers on ANSTAT&apos;s software engineering, AI agents,
               business automation, OREN Marketplace, engagement model, and commercial terms.
             </p>
@@ -203,7 +203,7 @@ export default function FAQ() {
                     onClick={() => toggleFaq(idx)}
                     aria-expanded={isOpen}
                     aria-controls={`faq-answer-${idx}`}
-                    className="w-full text-left p-6 sm:p-7 flex items-center justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] cursor-pointer"
+                    className="w-full min-h-[56px] text-left p-4 sm:p-7 flex items-center justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] cursor-pointer touch-manipulation"
                   >
                     <div>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#16804A] block mb-1">

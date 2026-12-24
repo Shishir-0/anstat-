@@ -91,7 +91,7 @@ const ScrollToTop = () => {
 /* ------------------ LAYOUT ------------------ */
 
 const GlobalLayout = ({ children }) => (
-  <div className="bg-white text-[#435149] selection:bg-[#E8F3EB] selection:text-[#18372A] min-h-screen flex flex-col">
+  <div className="bg-white text-[#435149] selection:bg-[#E8F3EB] selection:text-[#18372A] min-h-screen flex flex-col overflow-x-clip">
     {children}
     <Footer />
   </div>

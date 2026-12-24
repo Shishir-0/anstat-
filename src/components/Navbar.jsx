@@ -316,7 +316,7 @@ export default function Navbar() {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-panel"
               aria-label={mobileMenuOpen ? "Close menu" : "Open navigation menu"}
-              className="lg:hidden p-2.5 rounded-xl border border-[#E1E9E2] bg-white text-[#18372A] hover:bg-[#F4F7F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] transition-colors cursor-pointer"
+              className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2.5 rounded-xl border border-[#E1E9E2] bg-white text-[#18372A] hover:bg-[#F4F7F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] transition-colors cursor-pointer touch-manipulation"
             >
               {mobileMenuOpen ? (
                 <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -474,19 +474,19 @@ export default function Navbar() {
               >
                 Discuss Your Project
               </Link>
-              <div className="mt-3 text-center">
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                 <a
                   href="mailto:connect@anstat.co.in"
                   onClick={() => trackEmailClick("navbar_mobile_email")}
-                  className="text-xs font-semibold text-[#68766E] hover:text-[#16804A]"
+                  className="inline-flex items-center min-h-[44px] px-2 text-xs font-semibold text-[#68766E] hover:text-[#16804A]"
                 >
                   connect@anstat.co.in
                 </a>
-                <span className="mx-2 text-[#E1E9E2]">|</span>
+                <span className="text-[#E1E9E2]" aria-hidden="true">|</span>
                 <a
                   href="tel:+919019731057"
                   onClick={() => trackPhoneClick("navbar_mobile_phone")}
-                  className="text-xs font-semibold text-[#68766E] hover:text-[#16804A]"
+                  className="inline-flex items-center min-h-[44px] px-2 text-xs font-semibold text-[#68766E] hover:text-[#16804A]"
                 >
                   +91 90197 31057
                 </a>

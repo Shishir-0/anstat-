@@ -645,14 +645,121 @@ try {
     check(pausedVisible, 'Desktop Space pauses active 3D race cleanly');
     await page.keyboard.press('Space'); // Resume
 
-    // Mobile 390x844
-    await page.setViewport({ width: 390, height: 844 });
+    // Mobile Touch Viewport & Real Pointer-Event Swipe Physics Verification
+    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
     await page.goto(`${baseUrl}/scoop-racer`, { waitUntil: 'networkidle2' });
     await page.waitForSelector('[data-testid="welcome-start-btn"]', { timeout: 10000 });
-    const mobOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+
+    const mobileLbVisible = await page.evaluate(() => {
+      const cards = document.querySelector('[data-testid="mobile-leaderboard-cards"]');
+      return Boolean(cards && cards.offsetParent !== null && cards.innerText.includes('@ear***d'));
+    });
+    check(mobileLbVisible, 'Mobile 390px renders responsive leaderboard cards without table squeezing');
+
+    // Test vertical scroll outside canvas works smoothly
+    const scrollWorked = await page.evaluate(() => {
+      window.scrollTo({ top: 450, behavior: 'instant' });
+      return window.scrollY >= 400;
+    });
+    check(scrollWorked, 'Mobile page scrolls vertically cleanly outside active gameplay');
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+
+    // Register on mobile and verify touch-swipe lane steering (Pointer Events)
+    await page.click('[data-testid="welcome-start-btn"]');
+    await page.waitForSelector('#sr-instagram-input', { timeout: 3000 });
+    await page.type('#sr-instagram-input', '@MobileSwipeQA');
+    await page.click('form input[type="checkbox"][required]');
+    await page.click('form button[type="submit"]');
+
+    await page.waitForFunction(
+      () => document.querySelector('[data-testid="scoop-racer-arena"]')?.getAttribute('data-phase') === 'playing',
+      { timeout: 6000 }
     );
-    check(!mobOverflow, 'Mobile 390px /scoop-racer has zero horizontal overflow');
+
+    const canvasBox = await page.evaluate(() => {
+      const c = document.querySelector('canvas');
+      const r = c.getBoundingClientRect();
+      return {
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2,
+        touchAction: window.getComputedStyle(c).touchAction,
+      };
+    });
+    check(canvasBox.touchAction === 'none', 'Active gameplay canvas sets touch-action: none');
+
+    // Helper: dispatch realistic PointerEvent swipe on canvas center
+    async function dispatchCanvasSwipe(startX, startY, endX, endY) {
+      await page.evaluate(
+        (sx, sy, ex, ey) => {
+          const canvas = document.querySelector('canvas');
+          const midX = (sx + ex) / 2;
+          const midY = (sy + ey) / 2;
+          canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7, isPrimary: true, clientX: sx, clientY: sy, bubbles: true }));
+          canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 7, isPrimary: true, clientX: midX, clientY: midY, bubbles: true }));
+          canvas.dispatchEvent(new PointerEvent('pointermove', { pointerId: 7, isPrimary: true, clientX: ex, clientY: ey, bubbles: true }));
+          canvas.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, isPrimary: true, clientX: ex, clientY: ey, bubbles: true }));
+        },
+        startX,
+        startY,
+        endX,
+        endY
+      );
+      await new Promise((r) => setTimeout(r, 180));
+    }
+
+    // Center lane starts at 1 -> Swipe Left moves to 0
+    await dispatchCanvasSwipe(canvasBox.x + 30, canvasBox.y, canvasBox.x - 60, canvasBox.y + 4);
+    const laneAfterLeft = await page.evaluate(() =>
+      document.querySelector('[data-testid="scoop-racer-arena"]')?.getAttribute('data-lane')
+    );
+    check(laneAfterLeft === '0', `Left swipe steers car 1 -> 0 (observed: ${laneAfterLeft})`);
+
+    // Second Left Swipe respects leftmost boundary (stays 0)
+    await dispatchCanvasSwipe(canvasBox.x + 30, canvasBox.y, canvasBox.x - 60, canvasBox.y);
+    const laneClampedLeft = await page.evaluate(() =>
+      document.querySelector('[data-testid="scoop-racer-arena"]')?.getAttribute('data-lane')
+    );
+    check(laneClampedLeft === '0', `Car cannot move beyond leftmost lane 0 (observed: ${laneClampedLeft})`);
+
+    // Long single Right Swipe (+160px) moves strictly 1 lane (0 -> 1, not 0 -> 2!)
+    await dispatchCanvasSwipe(canvasBox.x - 60, canvasBox.y, canvasBox.x + 100, canvasBox.y);
+    const laneAfterSingleRight = await page.evaluate(() =>
+      document.querySelector('[data-testid="scoop-racer-arena"]')?.getAttribute('data-lane')
+    );
+    check(laneAfterSingleRight === '1', `Single wide right swipe moves strictly 1 lane 0 -> 1 (observed: ${laneAfterSingleRight})`);
+
+    // Multi-Viewport Sweep across all 9 required screen sizes (320px .. 1440px)
+    const targetViewports = [
+      { width: 320, height: 568, isMobile: true, hasTouch: true },
+      { width: 360, height: 800, isMobile: true, hasTouch: true },
+      { width: 375, height: 812, isMobile: true, hasTouch: true },
+      { width: 390, height: 844, isMobile: true, hasTouch: true },
+      { width: 393, height: 852, isMobile: true, hasTouch: true },
+      { width: 412, height: 915, isMobile: true, hasTouch: true },
+      { width: 430, height: 932, isMobile: true, hasTouch: true },
+      { width: 768, height: 1024, isMobile: true, hasTouch: true },
+      { width: 1440, height: 900, isMobile: false, hasTouch: false },
+    ];
+    const sweepRoutes = ['/', '/scoop-racer', '/marketplace', '/case-studies', '/services', '/contact', '/faq'];
+    let viewportOverflowCount = 0;
+    for (const vp of targetViewports) {
+      await page.setViewport(vp);
+      for (const r of sweepRoutes) {
+        await page.goto(`${baseUrl}${r}`, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('h1', { timeout: 5000 });
+        const hasOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+        );
+        if (hasOverflow) {
+          viewportOverflowCount++;
+          console.error(`    ❌ Overflow detected at ${vp.width}x${vp.height} on ${r}`);
+        }
+      }
+    }
+    check(
+      viewportOverflowCount === 0,
+      `Zero horizontal overflow across all ${targetViewports.length} viewports (320px to 1440px) x ${sweepRoutes.length} key routes`
+    );
 
     // Protected Staff Console (/scoop-racer/admin)
     await page.goto(`${baseUrl}/scoop-racer/admin`, { waitUntil: 'networkidle2' });

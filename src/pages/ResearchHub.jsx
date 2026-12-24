@@ -57,7 +57,7 @@ export default function ResearchHub() {
 
       <Navbar />
 
-      <main className="pt-28 pb-24 px-4 sm:px-6 lg:px-8">
+      <main className="pt-24 sm:pt-28 pb-20 sm:pb-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
           <Breadcrumbs
             items={[
@@ -66,9 +66,9 @@ export default function ResearchHub() {
             ]}
           />
 
-          <header className="text-center max-w-3xl mx-auto mb-16">
+          <header className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
             <div className="badge-emerald mb-4">ANSTAT R&amp;D &amp; Field Notes</div>
-            <h1 className="text-4xl sm:text-6xl font-extrabold text-[#18372A] tracking-tight mb-5">
+            <h1 className="text-[1.875rem] leading-[1.12] sm:text-5xl lg:text-6xl font-extrabold text-[#18372A] tracking-tight mb-4 sm:mb-5">
               Research &amp; Engineering Insights
             </h1>
             <p className="text-base sm:text-lg text-[#435149] leading-relaxed">

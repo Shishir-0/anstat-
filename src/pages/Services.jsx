@@ -568,7 +568,7 @@ export default function Services() {
 
       <Navbar />
 
-      <main className="pt-28 pb-24 px-4 sm:px-6 lg:px-8">
+      <main className="pt-24 sm:pt-28 pb-20 sm:pb-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <Breadcrumbs
             items={[
@@ -577,9 +577,9 @@ export default function Services() {
             ]}
           />
           {/* Header */}
-          <div className="text-center max-w-3xl mx-auto mb-16">
+          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
             <div className="badge-emerald mb-4">Complete Service Directory</div>
-            <h1 className="text-4xl sm:text-6xl font-extrabold text-[#18372A] tracking-tight mb-6">
+            <h1 className="text-[1.875rem] leading-[1.12] sm:text-5xl lg:text-6xl font-extrabold text-[#18372A] tracking-tight mb-4 sm:mb-6">
               Engineering & Growth Solutions
             </h1>
             <p className="text-lg text-[#435149] leading-relaxed">
@@ -592,12 +592,12 @@ export default function Services() {
           {/* Quick-Jump Navigation Tabs */}
           <nav
             aria-label="Service Divisions"
-            className="sticky top-20 z-30 bg-white/95 backdrop-blur-md py-4 mb-16 border-b border-[#E1E9E2]"
+            className="sticky top-16 sm:top-20 z-30 bg-white/95 backdrop-blur-md py-3 sm:py-4 mb-10 sm:mb-16 border-b border-[#E1E9E2]"
           >
             <div
               role="tablist"
               aria-label="Service division selection"
-              className="flex flex-wrap items-center justify-center gap-2 max-w-4xl mx-auto"
+              className="flex flex-nowrap sm:flex-wrap items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-1 max-w-4xl mx-auto"
             >
               {divisions.map((div) => {
                 const isActive = activeDivision === div.id;

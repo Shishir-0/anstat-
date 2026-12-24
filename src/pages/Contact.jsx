@@ -123,13 +123,13 @@ export default function Contact() {
 
       <Navbar />
 
-      <main className="pt-32 pb-16 px-4 sm:px-6 lg:px-8">
+      <main className="pt-24 sm:pt-32 pb-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
           <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Contact" }]} />
           {/* Header */}
-          <div className="text-center max-w-3xl mx-auto mb-14">
+          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14">
             <div className="badge-emerald mb-4">Direct Communication</div>
-            <h1 className="text-4xl sm:text-6xl font-extrabold text-[#18372A] tracking-tight mb-5">
+            <h1 className="text-[1.875rem] leading-[1.12] sm:text-5xl lg:text-6xl font-extrabold text-[#18372A] tracking-tight mb-4 sm:mb-5">
               Start a Project Conversation
             </h1>
             <p className="text-base sm:text-lg text-[#435149] leading-relaxed">
