@@ -37,6 +37,7 @@ const sharedNavbarHtml = (activeRoute = '/') => `
           <a href="/research" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute.startsWith('/research') ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">Research</a>
           <a href="/about" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/about' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">About</a>
           <a href="/faq" class="px-3 py-2 text-sm font-semibold rounded-lg transition-colors ${activeRoute === '/faq' ? 'text-[#16804A] bg-[#E8F3EB]' : 'text-[#435149] hover:text-[#18372A]'}">FAQ</a>
+          <a href="/scoop-racer" class="px-2.5 py-1.5 text-xs font-bold rounded-full border border-[#F472B6]/50 ${activeRoute === '/scoop-racer' ? 'bg-[#18372A] text-white' : 'bg-[#FFF5FA] text-[#18372A]'}">Scoop Racer</a>
         </nav>
         <div class="hidden lg:flex items-center gap-3">
           <a href="/#enquiry" class="btn-primary text-xs py-2.5 px-5 shadow-xs">
@@ -86,6 +87,7 @@ const sharedFooterHtml = `
             <li><a href="/case-studies" class="hover:text-[#16804A] transition-colors">Selected Client Work</a></li>
             <li><a href="/case-studies/mapo-spatial" class="hover:text-[#16804A] transition-colors">Mapo Spatial Partnership</a></li>
             <li><a href="/case-studies/scoopful" class="hover:text-[#16804A] transition-colors">Scoopful Case Study</a></li>
+            <li><a href="/scoop-racer" class="font-semibold text-[#16804A] hover:underline">Scoop Racer Arcade</a></li>
             <li><a href="/research" class="hover:text-[#16804A] transition-colors">Research &amp; Insights</a></li>
             <li><a href="/about" class="hover:text-[#16804A] transition-colors">About ANSTAT</a></li>
             <li><a href="/faq" class="hover:text-[#16804A] transition-colors">FAQ</a></li>
@@ -1510,6 +1512,31 @@ const routePages = [
     keywords: 'custom software vs SaaS, bespoke software development, ANSTAT research',
     schemaGraph: [organizationEntity, websiteEntity],
     bodyHtml: `${sharedNavbarHtml('/research')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-4xl mx-auto"><h1 class="text-4xl font-extrabold text-[#18372A] mb-6">Custom Software vs Off-the-Shelf SaaS: A Practical Decision Framework</h1><p class="text-lg text-[#435149] mb-6">Evaluating when standard SaaS works best and when custom software engineering eliminates manual workarounds.</p><a href="/software-development" class="btn-primary py-3 px-6 text-sm">Explore Software Development</a></div></main>${sharedFooterHtml}`
+  },
+
+  // 28. ANSTAT x Scoopful: Scoop Racer 3D Arcade & Live Leaderboard
+  {
+    route: '/scoop-racer',
+    outPath: path.join(outDir, 'scoop-racer', 'index.html'),
+    canonical: 'https://anstat.co.in/scoop-racer',
+    markdownUrl: 'https://anstat.co.in/markdown/scoop-racer.md',
+    title: 'SCOOP RACER | ANSTAT × SCOOPFUL 3D Arcade & Live Leaderboard',
+    description: 'Play Scoop Racer, the 3D endless arcade game by ANSTAT and Scoopful. Race across 3 lanes for 60 seconds, collect ice cream scoops, climb the verified leaderboard, and win free Scoopful ice cream in Bengaluru.',
+    keywords: 'Scoop Racer, ANSTAT Scoopful game, 3D browser arcade game, win free ice cream Bengaluru, Scoopful competition',
+    schemaGraph: [
+      organizationEntity,
+      websiteEntity,
+      {
+        '@type': 'SoftwareApplication',
+        name: 'Scoop Racer',
+        applicationCategory: 'GameApplication',
+        operatingSystem: 'Web Browser (Desktop & Mobile WebGL)',
+        url: 'https://anstat.co.in/scoop-racer',
+        creator: { '@id': 'https://anstat.co.in/#organization' },
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' }
+      }
+    ],
+    bodyHtml: `${sharedNavbarHtml('/scoop-racer')}<main class="pt-32 pb-24 px-4 sm:px-6 lg:px-8"><div class="max-w-5xl mx-auto"><span class="badge-emerald mb-3">ANSTAT × SCOOPFUL</span><h1 class="text-4xl sm:text-6xl font-extrabold text-[#18372A] mb-4">SCOOP RACER</h1><p class="text-xl font-bold text-[#16804A] mb-4">&ldquo;Collect More. Race Faster. Win Ice Cream.&rdquo;</p><p class="text-base sm:text-lg text-[#435149] mb-8">Race across three lanes in a 60-second 3D endless sprint, collect Scoopful ice creams (+10, +25, +50 points plus streak multipliers), avoid obstacles, and compete on the Hostinger-verified live leaderboard.</p><h2>How to Play &amp; Win</h2><p class="text-sm text-[#435149] mb-6">Steer with Arrow keys / A &amp; D on desktop or swipe/tap on mobile. Scores are independently replayed server-side on Hostinger MySQL to preserve fair rankings. Monthly Bengaluru winners are contacted by Scoopful and ANSTAT via Instagram with explicit consent.</p><a href="/case-studies/scoopful" class="btn-secondary py-3 px-6 text-sm">See Scoopful Case Study</a></div></main>${sharedFooterHtml}`
   }
 ];
 

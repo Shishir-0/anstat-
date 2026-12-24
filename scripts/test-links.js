@@ -14,6 +14,8 @@ const htmlFiles = walk('dist');
 const knownRoutes = new Set([
   '/',
   '/marketplace',
+  '/scoop-racer',
+  '/scoop-racer/admin',
   '/services',
   '/case-studies',
   '/case-studies/mapo-spatial',

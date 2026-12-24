@@ -200,3 +200,12 @@ export const trackPageView = ({ page_path, page_title, page_location } = {}) => 
     page_location: page_location || (typeof window !== "undefined" ? window.location.href : ""),
   });
 };
+
+// ANSTAT x SCOOPFUL Scoop Racer campaign engagement (strictly zero PII / zero handles)
+export const trackScoopRacerEvent = (actionName, extraParams = {}) => {
+  trackEvent("scoop_racer_event", {
+    game_action: actionName,
+    page_path: getCurrentPath(),
+    ...extraParams,
+  });
+};

@@ -3,11 +3,14 @@ name: ANSTAT SEO & Discovery Validation
 on:
   push:
     branches:
+      - main
+      - fix/anstat-seo-conversion-credibility
       - seo/anstat-seo-geo-aeo
       - redesign/anstat-white-green-service-site
   pull_request:
     branches:
       - main
+      - fix/anstat-seo-conversion-credibility
       - redesign/anstat-white-green-service-site
 
 jobs:
@@ -26,7 +29,7 @@ jobs:
           cache: 'npm'
 
       - name: Install Dependencies
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: Build, Prerender & Validate SEO
         run: npm run build

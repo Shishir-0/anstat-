@@ -43,10 +43,14 @@ if (fs.existsSync(robotsPath)) {
   assert(robotsContent.includes('User-agent: Bingbot'), 'Explicitly allows Bingbot for search indexing');
   assert(robotsContent.includes('User-agent: Applebot'), 'Explicitly allows Applebot for search indexing');
   assert(robotsContent.includes('User-agent: OAI-SearchBot'), 'Explicitly allows OAI-SearchBot (ChatGPT Search retrieval)');
+  assert(robotsContent.includes('User-agent: ChatGPT-User'), 'Explicitly allows ChatGPT-User (user-initiated retrieval)');
   assert(robotsContent.includes('User-agent: PerplexityBot'), 'Explicitly allows PerplexityBot (Perplexity citations)');
-  assert(robotsContent.includes('User-agent: Claude-User'), 'Explicitly allows Claude-User (Anthropic browsing)');
+  assert(robotsContent.includes('User-agent: Claude-User') && robotsContent.includes('User-agent: Claude-SearchBot'), 'Explicitly allows Claude-User & Claude-SearchBot');
   assert(robotsContent.includes('User-agent: Google-Extended') && robotsContent.includes('User-agent: GPTBot') && robotsContent.includes('User-agent: CCBot'), 'Explicitly defines training crawlers with restricted/disallowed permissions');
   assert(robotsContent.includes('Allow: /api/mcp'), 'Explicitly permits MCP endpoint /api/mcp');
+  assert(robotsContent.includes('Disallow: /scoop-racer/admin'), 'Explicitly restricts staff admin console from crawling');
+  const namedDisallowMatches = robotsContent.match(/Disallow:\s*\/scoop-racer\/admin/g) || [];
+  assert(namedDisallowMatches.length >= 10, 'Every allowed named crawler group preserves private path Disallow rules (RFC 9309 inheritance fix)');
 }
 
 // -----------------------------------------------------------------------------
@@ -59,6 +63,7 @@ assert(fs.existsSync(sitemapPath), 'public/sitemap.xml exists');
 const expectedUrls = [
   'https://anstat.co.in/',
   'https://anstat.co.in/marketplace',
+  'https://anstat.co.in/scoop-racer',
   'https://anstat.co.in/marketing-agency-bengaluru',
   'https://anstat.co.in/media-production',
   'https://anstat.co.in/business-solutions',
@@ -99,6 +104,7 @@ if (fs.existsSync(sitemapPath)) {
   assert(lastmodMatches && lastmodMatches.length === expectedUrls.length, `All ${expectedUrls.length} sitemap URLs have valid YYYY-MM-DD lastmod timestamps`);
   assert(!sitemapContent.includes('localhost'), 'No localhost URLs in sitemap');
   assert(!sitemapContent.includes('<loc>http://'), 'All sitemap <loc> URLs use secure HTTPS');
+  assert(!sitemapContent.includes('/scoop-racer/admin'), 'Staff admin route is excluded from public sitemap');
 }
 
 // -----------------------------------------------------------------------------
@@ -195,6 +201,7 @@ assert(fs.existsSync(markdownDir), 'public/markdown/ directory exists');
 const expectedMarkdownFiles = [
   'index.md',
   'marketplace.md',
+  'scoop-racer.md',
   'services.md',
   'marketing-agency-bengaluru.md',
   'media-production.md',
@@ -302,6 +309,7 @@ console.log('\n[8/10] Validating All 14 Prerendered HTML Outputs in dist/...');
 const routesToCheck = [
   { path: 'index.html', canonical: 'https://anstat.co.in/' },
   { path: 'marketplace/index.html', canonical: 'https://anstat.co.in/marketplace' },
+  { path: 'scoop-racer/index.html', canonical: 'https://anstat.co.in/scoop-racer' },
   { path: 'marketing-agency-bengaluru/index.html', canonical: 'https://anstat.co.in/marketing-agency-bengaluru' },
   { path: 'media-production/index.html', canonical: 'https://anstat.co.in/media-production' },
   { path: 'business-solutions/index.html', canonical: 'https://anstat.co.in/business-solutions' },

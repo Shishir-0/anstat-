@@ -1,5 +1,5 @@
 # ==============================================================================
-# ANSTAT — Official Crawling, AI Grounding & Content Usage Policy
+# ANSTAT - Official Crawling, AI Grounding & Content Usage Policy
 # Canonical Host: https://anstat.co.in
 # Primary Sitemap: https://anstat.co.in/sitemap.xml
 # LLM Manifest: https://anstat.co.in/llms.txt
@@ -10,113 +10,209 @@
 # Machine-Readable Content Signal Directive (IETF / Cloudflare Standard)
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
+# Note per RFC 9309: Named User-agent groups override User-agent: *, so every
+# allowed search & AI-retrieval group explicitly inherits public Allows AND
+# explicit Disallows for private/admin/internal API paths while permitting assets
+# and the public /api/mcp discovery endpoint.
+
 # Global Default Policy for All Legitimate Web Crawlers
 User-agent: *
 Allow: /
+Allow: /assets/
 Allow: /api/mcp
 Disallow: /api/
 Disallow: /admin/
+Disallow: /scoop-racer/admin
 Disallow: /_temp/
+Disallow: /database/
 
 # ------------------------------------------------------------------------------
-# 1. Search Engine Crawlers (Traditional Organic Search — ALLOWED)
+# 1. Traditional Search Engine Crawlers (ALLOWED)
 # ------------------------------------------------------------------------------
 User-agent: Googlebot
 Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
 
 User-agent: Googlebot-Image
 Allow: /
+Allow: /assets/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
 
 User-agent: GoogleOther
 Allow: /
+Allow: /assets/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
 
 User-agent: Bingbot
 Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
+
+User-agent: msnbot
+Allow: /
+Allow: /assets/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
 
 User-agent: Applebot
 Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
 
 User-agent: DuckDuckBot
 Allow: /
+Allow: /assets/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
 
 User-agent: YandexBot
 Allow: /
+Allow: /assets/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
 
 User-agent: Slurp
 Allow: /
+Allow: /assets/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
 
 # ------------------------------------------------------------------------------
-# 2. AI Search, Retrieval & Grounding Crawlers (AEO / GEO Discovery — ALLOWED)
+# 2. AI Search, Retrieval & Real-Time Grounding Crawlers (ALLOWED)
+# Verified identities: search indexing & user-initiated citation retrieval only
 # ------------------------------------------------------------------------------
-# OpenAI Search & Real-Time Retrieval
 User-agent: OAI-SearchBot
 Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
 
 User-agent: ChatGPT-User
 Allow: /
-
-# Anthropic User Browsing & Citations
-User-agent: Claude-User
-Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
 
 User-agent: Claude-SearchBot
 Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
 
-# Perplexity Search & Direct Retrieval
+User-agent: Claude-User
+Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
+
 User-agent: PerplexityBot
 Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
 
 User-agent: Perplexity-User
 Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
 
-# Meta AI Fetcher
 User-agent: Meta-ExternalFetcher
 Allow: /
+Allow: /assets/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
 
 # ------------------------------------------------------------------------------
-# 3. AI Model Training & Dataset Crawlers (Explicitly RESTRICTED / DISALLOWED)
-# ANSTAT does not authorize automatic foundation model training without license
+# 3. AI Model Training & Bulk Dataset Crawlers (RESTRICTED / DISALLOWED)
+# Does not affect Search rankings or AI Search citation visibility
 # ------------------------------------------------------------------------------
-# Google Gemini & Extended AI Training
 User-agent: Google-Extended
 Disallow: /
 
-# OpenAI GPT Training
 User-agent: GPTBot
 Disallow: /
 
-# Anthropic Claude Model Training
 User-agent: ClaudeBot
 Disallow: /
 
 User-agent: anthropic-ai
 Disallow: /
 
-# Apple Intelligence Training
 User-agent: Applebot-Extended
 Disallow: /
 
-# Meta External Training Agent
 User-agent: Meta-ExternalAgent
 Disallow: /
 
-# Amazon Web Services & Alexa Training
 User-agent: Amazonbot
 Disallow: /
 
-# ByteDance AI Training
 User-agent: Bytespider
 Disallow: /
 
-# Cohere Language Models
 User-agent: cohere-ai
 Disallow: /
 
-# Common Crawl Open Dataset
 User-agent: CCBot
 Disallow: /
 
 # ------------------------------------------------------------------------------
-# Sitemaps & Technical Feeds
+# Sitemap
 # ------------------------------------------------------------------------------
 Sitemap: https://anstat.co.in/sitemap.xml

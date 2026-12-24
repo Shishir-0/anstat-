@@ -177,6 +177,14 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  to="/scoop-racer"
+                  className="font-semibold text-[#16804A] hover:underline"
+                >
+                  Scoop Racer Arcade
+                </Link>
+              </li>
+              <li>
+                <Link
                   to="/research"
                   className="hover:text-[#16804A] transition-colors"
                 >

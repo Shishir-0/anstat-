@@ -43,6 +43,7 @@ OREN by ANSTAT is an AI skills marketplace offering downloadable specialist `SKI
 ## Key Public URLs & Resources
 - **Homepage**: [https://anstat.co.in/](https://anstat.co.in/)
 - **OREN Marketplace Landing Page**: [https://anstat.co.in/marketplace](https://anstat.co.in/marketplace)
+- **ANSTAT × Scoopful Scoop Racer 3D Arcade**: [https://anstat.co.in/scoop-racer](https://anstat.co.in/scoop-racer)
 - **Services Directory**: [https://anstat.co.in/services](https://anstat.co.in/services)
 - **Case Studies & Partnerships**: [https://anstat.co.in/case-studies](https://anstat.co.in/case-studies)
 - **Research & Insights Hub**: [https://anstat.co.in/research](https://anstat.co.in/research)

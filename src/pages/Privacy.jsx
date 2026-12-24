@@ -43,6 +43,7 @@ export default function Privacy() {
               </p>
               <ul className="list-disc pl-5 space-y-2">
                 <li><strong>Consultation Contact Details:</strong> Name, business email address, phone number, company name, and project scope submitted voluntarily via our enquiry forms or direct communications to <a href="mailto:connect@anstat.co.in" className="text-[#16804A] font-semibold">connect@anstat.co.in</a>.</li>
+                <li><strong>Scoop Racer Competition Records:</strong> Normalized Instagram username, explicit competition-contact consent timestamp/version, optional promo or public-display opt-ins, and verified gameplay logs submitted on <a href="/scoop-racer" className="text-[#16804A] font-semibold underline">/scoop-racer</a>. Public leaderboards display masked handles (e.g., <code className="text-[#18372A]">@shi***r</code>) unless you explicitly opt in. You may request removal anytime via the &ldquo;Remove My Data&rdquo; tool on the leaderboard or by emailing our privacy desk.</li>
                 <li><strong>Technical & Diagnostic Telemetry:</strong> Non-personally identifiable browser and network diagnostics (browser version, screen viewport, anonymized navigation paths) to maintain uptime and Core Web Vitals performance.</li>
                 <li><strong>Client Proprietary Data:</strong> Datasets or documentation provided during contracted engineering engagements, governed under signed mutual Non-Disclosure Agreements (NDAs).</li>
               </ul>

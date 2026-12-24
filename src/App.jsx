@@ -15,6 +15,7 @@ import Credibility from "./components/Credibility";
 import ResearchTeaser from "./components/ResearchTeaser";
 import FinalCTA from "./components/FinalCTA";
 import EnquiryForm from "./components/EnquiryForm";
+import ScoopRacerPromoBanner from "./components/scoopRacer/ScoopRacerPromoBanner";
 import Footer from "./components/Footer";
 import AnstatWebMcpTools from "./components/AnstatWebMcpTools";
 import FallingLeavesEffect from "./components/seasonal/FallingLeavesEffect";
@@ -28,6 +29,8 @@ const About = lazy(() => import("./pages/About"));
 const CaseStudies = lazy(() => import("./pages/CaseStudies"));
 const CaseStudyDetail = lazy(() => import("./pages/CaseStudyDetail"));
 const Marketplace = lazy(() => import("./pages/Marketplace"));
+const ScoopRacer = lazy(() => import("./pages/ScoopRacer"));
+const ScoopRacerAdmin = lazy(() => import("./pages/ScoopRacerAdmin"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Privacy = lazy(() => import("./pages/Privacy"));
@@ -277,6 +280,7 @@ const Home = () => (
     <Systems />
     <SelectedWork />
     <OrenSpotlight />
+    <ScoopRacerPromoBanner />
     <WhyAnstat />
     <Process />
     <Credibility />
@@ -310,6 +314,8 @@ export default function App() {
               <Route path="/" element={<Home />} />
               <Route path="/services" element={<Services />} />
               <Route path="/marketplace" element={<Marketplace />} />
+              <Route path="/scoop-racer" element={<ScoopRacer />} />
+              <Route path="/scoop-racer/admin" element={<ScoopRacerAdmin />} />
               <Route path="/case-studies" element={<CaseStudies />} />
               <Route path="/case-studies/:slug" element={<CaseStudyDetail />} />
               <Route path="/about" element={<About />} />

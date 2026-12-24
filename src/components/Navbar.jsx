@@ -279,6 +279,17 @@ export default function Navbar() {
             >
               FAQ
             </Link>
+
+            <Link
+              to="/scoop-racer"
+              className={`px-2.5 py-1.5 text-xs font-bold rounded-full border transition-colors whitespace-nowrap ${
+                location.pathname === "/scoop-racer"
+                  ? "bg-[#18372A] text-white border-[#18372A]"
+                  : "bg-[#FFF5FA] text-[#18372A] border-[#F472B6]/50 hover:border-[#16804A] hover:bg-[#E8F3EB]"
+              }`}
+            >
+              Scoop Racer
+            </Link>
           </nav>
 
           {/* Action Button & Mobile Toggle */}
@@ -443,6 +454,15 @@ export default function Navbar() {
                 }`}
               >
                 FAQ
+              </Link>
+
+              <Link
+                to="/scoop-racer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between px-3 py-2.5 rounded-xl text-base font-bold text-[#18372A] bg-[#FFF5FA] border border-[#F472B6]/50 my-1"
+              >
+                <span>Scoop Racer × Scoopful</span>
+                <span className="text-xs font-semibold text-[#16804A]">Play &amp; Win →</span>
               </Link>
             </nav>
 

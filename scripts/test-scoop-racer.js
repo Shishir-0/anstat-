@@ -1,0 +1,685 @@
+/**
+ * ANSTAT x SCOOPFUL — Comprehensive Scoop Racer, Anti-Cheat, Leaderboard & Crawler Test Suite
+ */
+
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+import {
+  TICK_HZ,
+  TOTAL_TICKS,
+  createSimulationState,
+  stepSimulationTick,
+  replaySimulation,
+} from '../src/game/scoopRacer/simulation.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const rootDir = path.resolve(__dirname, '..');
+const distDir = path.join(rootDir, 'dist');
+const chromePath = fs.existsSync('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe')
+  ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+  : undefined;
+
+console.log('🏎️  ANSTAT × SCOOPFUL — Scoop Racer, Anti-Cheat, Leaderboard & SEO QA Suite');
+console.log('============================================================================');
+
+let passed = 0;
+let failed = 0;
+function check(cond, label, detail = '') {
+  if (cond) {
+    console.log(`  ✅ PASS: ${label}`);
+    passed++;
+  } else {
+    console.error(`  ❌ FAIL: ${label}${detail ? ` — ${detail}` : ''}`);
+    failed++;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 1. Deterministic Simulation & Anti-Cheat Invariants
+// -----------------------------------------------------------------------------
+console.log('\n[1/4] Deterministic Simulation & Fairness Verification...');
+
+const sampleInputs = [
+  [12, -1],
+  [45, 1],
+  [90, 1],
+  [140, -1],
+  [210, -1],
+  [305, 1],
+];
+const runA = replaySimulation(987654321, sampleInputs);
+const runB = replaySimulation(987654321, sampleInputs);
+check(
+  runA.score === runB.score &&
+    runA.iceCreamsCollected === runB.iceCreamsCollected &&
+    runA.maxStreak === runB.maxStreak &&
+    runA.ticksSimulated === runB.ticksSimulated,
+  'Same seed + identical input log produces bit-identical replay result'
+);
+
+// Verify zero triple-obstacle impossible walls across 100 distinct seeds
+let tripleObstacleRowsFound = 0;
+for (let s = 1; s <= 100; s++) {
+  const sim = createSimulationState(s * 7919);
+  for (let t = 0; t < TOTAL_TICKS && sim.status === 'playing'; t++) {
+    stepSimulationTick(sim, 0);
+    // Group active obstacles by approximate z bucket (1 unit)
+    const zBuckets = new Map();
+    for (const ent of sim.entities) {
+      if (ent.kind === 'obstacle') {
+        const zb = Math.round(ent.zMicro / 1000);
+        const lanes = zBuckets.get(zb) || new Set();
+        lanes.add(ent.lane);
+        zBuckets.set(zb, lanes);
+      }
+    }
+    for (const lanes of zBuckets.values()) {
+      if (lanes.size >= 3) tripleObstacleRowsFound++;
+    }
+  }
+}
+check(tripleObstacleRowsFound === 0, 'Zero impossible 3-lane obstacle walls across 100 full simulated seeds');
+check(TOTAL_TICKS / TICK_HZ === 60, 'Fixed competition round duration locked to 60 seconds');
+
+// -----------------------------------------------------------------------------
+// 2. robots.txt & .htaccess Crawler Policy Verification (RFC 9309)
+// -----------------------------------------------------------------------------
+console.log('\n[2/4] Auditing robots.txt (RFC 9309 Precedence) & .htaccess Security...');
+const robotsRaw = fs.readFileSync(path.join(distDir, 'robots.txt'), 'utf8');
+const htaccessRaw = fs.readFileSync(path.join(distDir, '.htaccess'), 'utf8');
+
+function parseRobotsGroups(text) {
+  const groups = new Map();
+  let currentAgents = [];
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.replace(/#.*$/, '').trim();
+    if (!line) continue;
+    const idx = line.indexOf(':');
+    if (idx === -1) continue;
+    const key = line.slice(0, idx).trim().toLowerCase();
+    const val = line.slice(idx + 1).trim();
+    if (key === 'user-agent') {
+      if (
+        currentAgents.length === 0 ||
+        groups.get(currentAgents[0])?.allows.length ||
+        groups.get(currentAgents[0])?.disallows.length
+      ) {
+        currentAgents = [];
+      }
+      currentAgents.push(val);
+      if (!groups.has(val)) {
+        groups.set(val, { allows: [], disallows: [] });
+      }
+    } else if (key === 'allow') {
+      for (const ua of currentAgents) groups.get(ua)?.allows.push(val);
+    } else if (key === 'disallow') {
+      for (const ua of currentAgents) groups.get(ua)?.disallows.push(val);
+    }
+  }
+  return groups;
+}
+
+const rGroups = parseRobotsGroups(robotsRaw);
+const expectedAllowedBots = [
+  'Googlebot',
+  'Googlebot-Image',
+  'GoogleOther',
+  'Bingbot',
+  'msnbot',
+  'Applebot',
+  'DuckDuckBot',
+  'YandexBot',
+  'Slurp',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'Claude-SearchBot',
+  'Claude-User',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Meta-ExternalFetcher',
+];
+for (const bot of expectedAllowedBots) {
+  const g = rGroups.get(bot);
+  check(
+    Boolean(
+      g &&
+        g.allows.includes('/') &&
+        g.allows.includes('/assets/') &&
+        g.disallows.includes('/admin/') &&
+        g.disallows.includes('/scoop-racer/admin') &&
+        g.disallows.includes('/api/')
+    ),
+    `Crawler '${bot}' allows public/assets while protecting /api/, /admin/, and /scoop-racer/admin`
+  );
+}
+
+const expectedRestrictedTrainers = [
+  'Google-Extended',
+  'GPTBot',
+  'ClaudeBot',
+  'anthropic-ai',
+  'Applebot-Extended',
+  'Meta-ExternalAgent',
+  'Amazonbot',
+  'Bytespider',
+  'cohere-ai',
+  'CCBot',
+];
+for (const bot of expectedRestrictedTrainers) {
+  const g = rGroups.get(bot);
+  check(
+    Boolean(g && g.disallows.includes('/') && g.allows.length === 0),
+    `Training crawler/token '${bot}' is cleanly restricted (Disallow: /)`
+  );
+}
+
+check(
+  htaccessRaw.includes('api/scoop-racer/lib/') &&
+    htaccessRaw.includes('IS_NOINDEX') &&
+    htaccessRaw.includes('scoop-racer(?:/admin)?'),
+  '.htaccess protects internal PHP helpers/migrations, sets X-Robots-Tag noindex on /api and /scoop-racer/admin, and rewrites SPA routes'
+);
+
+// -----------------------------------------------------------------------------
+// 3. Stateful Backend Contract + Security & Headless Browser E2E Suite
+// -----------------------------------------------------------------------------
+console.log('\n[3/4] Running Stateful API Security + Desktop & Mobile Chromium E2E Tests...');
+
+const hmacSecret = crypto.randomBytes(32).toString('hex');
+const db = {
+  players: new Map(), // username -> { id, instagramUsername, publicDisplay, optIn, status, createdAt }
+  runs: new Map(), // runId -> record
+  leaderboard: [
+    // Deterministic pre-seeded records to test tie-breaking & previous-month history persistence
+    {
+      entryId: 101,
+      playerId: 1,
+      username: 'alpha_racer',
+      displayName: '@alp***r',
+      score: 420,
+      iceCreamsCollected: 28,
+      competitionPeriod: '2026-11',
+      achievedAt: '2026-11-18T10:00:00.000Z',
+    },
+    {
+      entryId: 102,
+      playerId: 2,
+      username: 'early_bird',
+      displayName: '@ear***d',
+      score: 300,
+      iceCreamsCollected: 22,
+      competitionPeriod: new Date().toISOString().slice(0, 7),
+      achievedAt: new Date(Date.now() - 86400000).toISOString(),
+    },
+    {
+      entryId: 103,
+      playerId: 3,
+      username: 'late_tie',
+      displayName: '@lat***e',
+      score: 300,
+      iceCreamsCollected: 23,
+      competitionPeriod: new Date().toISOString().slice(0, 7),
+      achievedAt: new Date(Date.now() - 3600000).toISOString(),
+    },
+  ],
+  redemptions: new Map(),
+  suspicious: [],
+  staffToken: 'qa-staff-session-token',
+  csrfToken: 'qa-csrf-token',
+};
+
+function maskHandle(norm) {
+  if (norm.length <= 4) return `@${norm[0]}***${norm[norm.length - 1]}`;
+  return `@${norm.slice(0, norm.length >= 7 ? 3 : 2)}***${norm[norm.length - 1]}`;
+}
+
+function normalizeHandle(raw) {
+  const cleaned = String(raw || '').trim().replace(/^@/, '').toLowerCase();
+  if (!/^[a-z0-9._]{2,30}$/.test(cleaned)) return null;
+  if (cleaned.startsWith('.') || cleaned.endsWith('.') || cleaned.includes('..')) return null;
+  return cleaned;
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+};
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+
+  const readJson = () =>
+    new Promise((resolve) => {
+      let raw = '';
+      req.on('data', (c) => (raw += c));
+      req.on('end', () => {
+        try {
+          resolve(JSON.parse(raw || '{}'));
+        } catch {
+          resolve(null);
+        }
+      });
+    });
+
+  const sendJson = (status, data, extraHeaders = {}) => {
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders });
+    res.end(JSON.stringify({ ok: status < 400, ...data }));
+  };
+
+  if (req.method === 'POST' && url.pathname === '/api/scoop-racer/register.php') {
+    const body = await readJson();
+    if (!body) return sendJson(400, { error: 'Invalid JSON' });
+    const norm = normalizeHandle(body.instagramUsername);
+    if (!norm) return sendJson(422, { error: 'Invalid Instagram handle' });
+    if (!body.contactConsent) return sendJson(422, { error: 'Consent required' });
+
+    let player = db.players.get(norm);
+    const display = body.publicUsernameOptIn ? `@${norm}` : maskHandle(norm);
+    if (!player) {
+      player = {
+        id: db.players.size + 10,
+        instagramUsername: norm,
+        publicDisplay: display,
+        optIn: Boolean(body.publicUsernameOptIn),
+        status: 'active',
+        createdAt: new Date().toISOString(),
+      };
+      db.players.set(norm, player);
+    } else {
+      player.publicDisplay = display;
+      player.optIn = Boolean(body.publicUsernameOptIn);
+    }
+
+    const runId = crypto.randomUUID();
+    const seed = 424242 + db.runs.size;
+    const period = new Date().toISOString().slice(0, 7);
+    const sig = crypto.createHmac('sha256', hmacSecret).update(`${runId}:${seed}`).digest('hex');
+    const runToken = `${runId}.${sig}`;
+
+    db.runs.set(runId, {
+      runId,
+      runToken,
+      playerId: player.id,
+      username: norm,
+      displayName: display,
+      seed,
+      period,
+      status: 'issued',
+    });
+
+    return sendJson(201, {
+      player: {
+        displayUsername: display,
+        maskedUsername: maskHandle(norm),
+        publicUsernameOptIn: player.optIn,
+        bestMonthlyScore: 0,
+        bestAllTimeScore: 0,
+      },
+      run: {
+        runId,
+        runToken,
+        seed,
+        competitionPeriod: period,
+        roundDurationSeconds: 60,
+        totalTicks: TOTAL_TICKS,
+        tickHz: TICK_HZ,
+      },
+    });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/scoop-racer/submit.php') {
+    const body = await readJson();
+    if (!body || !body.runId || !body.runToken) return sendJson(422, { error: 'Missing fields' });
+    const run = db.runs.get(body.runId);
+    if (!run || run.runToken !== body.runToken) {
+      db.suspicious.push({ id: db.suspicious.length + 1, event_type: 'invalid_token', reason: 'Invalid token' });
+      return sendJson(403, { error: 'Invalid or tampered token' });
+    }
+    if (run.status !== 'issued') {
+      db.suspicious.push({ id: db.suspicious.length + 1, event_type: 'duplicate_submit', reason: 'Replay blocked' });
+      return sendJson(409, { error: 'Duplicate submission' });
+    }
+
+    const replay = replaySimulation(run.seed, body.inputEvents || []);
+    if (Number(body.submittedScore) > replay.score) {
+      run.status = 'rejected';
+      db.suspicious.push({
+        id: db.suspicious.length + 1,
+        event_type: 'score_tamper',
+        reason: `Submitted ${body.submittedScore} > verified ${replay.score}`,
+      });
+      return sendJson(422, { error: 'Score manipulation detected and rejected.' });
+    }
+
+    run.status = 'completed';
+    if (replay.score > 0) {
+      db.leaderboard.push({
+        entryId: 200 + db.leaderboard.length,
+        playerId: run.playerId,
+        username: run.username,
+        displayName: run.displayName,
+        score: replay.score,
+        iceCreamsCollected: replay.iceCreamsCollected,
+        competitionPeriod: run.period,
+        achievedAt: new Date().toISOString(),
+      });
+    }
+
+    return sendJson(200, {
+      verified: true,
+      runId: run.runId,
+      endReason: replay.status,
+      verifiedScore: replay.score,
+      iceCreamsCollected: replay.iceCreamsCollected,
+      maxStreak: replay.maxStreak,
+      durationSeconds: replay.durationSeconds,
+      bestMonthlyScore: replay.score,
+      monthlyRank: 1,
+      displayUsername: run.displayName,
+    });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/scoop-racer/leaderboard.php') {
+    const currentPeriod = new Date().toISOString().slice(0, 7);
+    const period = url.searchParams.get('period') || currentPeriod;
+    const sortEntries = (arr) =>
+      [...arr].sort(
+        (a, b) =>
+          b.score - a.score ||
+          new Date(a.achievedAt).getTime() - new Date(b.achievedAt).getTime() ||
+          a.entryId - b.entryId
+      );
+
+    // Strip private username field strictly on public API
+    const formatPublic = (arr) =>
+      arr.map((r, i) => ({
+        rank: i + 1,
+        entryId: r.entryId,
+        displayName: r.displayName,
+        score: r.score,
+        iceCreamsCollected: r.iceCreamsCollected,
+        competitionPeriod: r.competitionPeriod,
+        achievedAt: r.achievedAt,
+      }));
+
+    const monthly = formatPublic(sortEntries(db.leaderboard.filter((r) => r.competitionPeriod === period)));
+    const allTime = formatPublic(sortEntries(db.leaderboard));
+    const prevWinners = formatPublic(
+      sortEntries(db.leaderboard.filter((r) => r.competitionPeriod < currentPeriod)).slice(0, 1)
+    );
+
+    return sendJson(200, {
+      competitionPeriod: period,
+      currentPeriod,
+      availablePeriods: [currentPeriod, '2026-11'],
+      totalRankedInPeriod: monthly.length,
+      monthly,
+      allTime,
+      currentChampion: monthly[0] || null,
+      recentHighScores: formatPublic([...db.leaderboard].reverse().slice(0, 5)),
+      previousWinners: prevWinners,
+      stats: {
+        totalRegisteredPlayers: db.players.size + 3,
+        totalVerifiedRuns: db.leaderboard.length,
+        timeRemainingSeconds: 432000,
+        lastUpdated: new Date().toISOString(),
+      },
+    });
+  }
+
+  if (url.pathname === '/api/scoop-racer/admin-auth.php') {
+    if (req.method === 'GET') {
+      const hasCookie = (req.headers.cookie || '').includes(`sr_staff=${db.staffToken}`);
+      return sendJson(
+        200,
+        hasCookie
+          ? { authenticated: true, csrfToken: db.csrfToken, staff: { username: 'anstat_admin', role: 'admin' } }
+          : { authenticated: false }
+      );
+    }
+    const body = await readJson();
+    if (body?.action === 'login' && body.username === 'anstat_admin' && body.password === 'StaffVerify!2026') {
+      return sendJson(
+        200,
+        { authenticated: true, csrfToken: db.csrfToken, staff: { username: 'anstat_admin', role: 'admin' } },
+        { 'Set-Cookie': `sr_staff=${db.staffToken}; Path=/; HttpOnly; SameSite=Strict` }
+      );
+    }
+    return sendJson(401, { error: 'Invalid credentials' });
+  }
+
+  if (url.pathname === '/api/scoop-racer/admin-winners.php') {
+    const hasCookie = (req.headers.cookie || '').includes(`sr_staff=${db.staffToken}`);
+    if (!hasCookie) return sendJson(401, { error: 'Unauthorized' });
+    if (req.method === 'POST') {
+      if (req.headers['x-csrf-token'] !== db.csrfToken) return sendJson(403, { error: 'Invalid CSRF' });
+      const body = await readJson();
+      if (body.action === 'update_redemption') {
+        db.redemptions.set(body.leaderboardEntryId, body);
+        return sendJson(200, { message: 'Updated' });
+      }
+      return sendJson(200, { message: 'Saved' });
+    }
+    const period = url.searchParams.get('period') || new Date().toISOString().slice(0, 7);
+    const winners = db.leaderboard
+      .filter((r) => r.competitionPeriod === period)
+      .map((r, i) => ({
+        rank: i + 1,
+        leaderboardEntryId: r.entryId,
+        instagramUsername: `@${r.username}`,
+        publicDisplayUsername: r.displayName,
+        contactConsent: true,
+        consentVersion: 'sr-consent-2026-12',
+        promoOptIn: false,
+        score: r.score,
+        winnerStatus: db.redemptions.get(r.entryId)?.winnerStatus || 'eligible',
+        contactStatus: db.redemptions.get(r.entryId)?.contactStatus || 'pending',
+        redemptionStatus: db.redemptions.get(r.entryId)?.redemptionStatus || 'unclaimed',
+      }));
+    return sendJson(200, {
+      period,
+      availablePeriods: [period, '2026-11'],
+      winners,
+      campaign: {
+        campaign_status: 'active',
+        attempt_limit: 15,
+        end_date: '2027-03-31 23:59:59',
+        prize_description: 'Scoopful Ice Cream Pack',
+        delivery_eligibility: 'Bengaluru zones',
+      },
+      suspiciousLogs: db.suspicious,
+      dataRequests: [],
+    });
+  }
+
+  let pathname = decodeURIComponent(url.pathname);
+  if (pathname === '/') pathname = '/index.html';
+  let filePath = path.join(distDir, pathname.replace(/^\//, ''));
+  if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(filePath, 'index.html');
+  } else if (!fs.existsSync(filePath)) {
+    const clean = path.join(distDir, pathname.replace(/^\//, ''), 'index.html');
+    filePath = fs.existsSync(clean) ? clean : path.join(distDir, 'index.html');
+  }
+  const ext = path.extname(filePath).toLowerCase();
+  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+  fs.createReadStream(filePath).pipe(res);
+});
+
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+// Backend API Contract & Anti-Cheat Security Tests
+try {
+  // SQL Injection / invalid username rejection
+  const sqliRes = await fetch(`${baseUrl}/api/scoop-racer/register.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ instagramUsername: "admin' OR 1=1;--", contactConsent: true }),
+  });
+  check(sqliRes.status === 422, 'Registration rejects SQL-injection style Instagram handle with HTTP 422');
+
+  // Register legitimate session and attempt score tamper
+  const regRes = await fetch(`${baseUrl}/api/scoop-racer/register.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ instagramUsername: '@CheaterTest', contactConsent: true }),
+  });
+  const regJson = await regRes.json();
+  check(regRes.status === 201 && regJson.player.displayUsername === '@che***t', 'Registration normalizes & masks handle (@che***t)');
+
+  const tamperRes = await fetch(`${baseUrl}/api/scoop-racer/submit.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      runId: regJson.run.runId,
+      runToken: regJson.run.runToken,
+      submittedScore: 999999,
+      inputEvents: [[10, -1]],
+    }),
+  });
+  check(tamperRes.status === 422, 'Server anti-cheat rejects inflated submittedScore (999999) with HTTP 422');
+
+  // Re-submitting invalidated run fails
+  const replaySubmitRes = await fetch(`${baseUrl}/api/scoop-racer/submit.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      runId: regJson.run.runId,
+      runToken: regJson.run.runToken,
+      submittedScore: 0,
+      inputEvents: [],
+    }),
+  });
+  check(replaySubmitRes.status === 409, 'Server rejects duplicate/replayed run submission with HTTP 409');
+
+  // Public leaderboard tie-breaking & privacy verification
+  const lbRes = await fetch(`${baseUrl}/api/scoop-racer/leaderboard.php`);
+  const lbJson = await lbRes.json();
+  const lbText = JSON.stringify(lbJson);
+  check(
+    lbJson.monthly[0]?.displayName === '@ear***d' && lbJson.monthly[1]?.displayName === '@lat***e',
+    'Deterministic tie-breaking ranks earlier 300-pt achievement above later 300-pt achievement'
+  );
+  check(lbJson.previousWinners?.[0]?.displayName === '@alp***r', 'Historical monthly champions preserved separately');
+  check(!lbText.includes('early_bird') && !lbText.includes('alpha_racer'), 'Public leaderboard API never leaks unmasked Instagram usernames');
+
+  // Unauthorized admin check
+  const unauthAdmin = await fetch(`${baseUrl}/api/scoop-racer/admin-winners.php`);
+  check(unauthAdmin.status === 401, 'Unauthenticated access to staff winner API fails cleanly with HTTP 401');
+
+  // Headless Chromium Desktop + Mobile Verification
+  const browser = await puppeteer.launch({
+    executablePath: chromePath,
+    headless: 'new',
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--use-gl=angle', '--use-angle=swiftshader'],
+  });
+
+  try {
+    const page = await browser.newPage();
+    const consoleErrors = [];
+    const pageErrors = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') {
+        const t = m.text();
+        if (!t.includes('googletagmanager.com') && !t.includes('ERR_NAME_NOT_RESOLVED')) {
+          consoleErrors.push(t);
+        }
+      }
+    });
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+
+    // Desktop 1440x900
+    await page.setViewport({ width: 1440, height: 900 });
+    await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle2' });
+    const homeHasScoopRacer = await page.evaluate(() =>
+      Boolean(document.querySelector('a[href="/scoop-racer"]'))
+    );
+    check(homeHasScoopRacer, 'Homepage & navigation include link to /scoop-racer');
+
+    await page.goto(`${baseUrl}/scoop-racer`, { waitUntil: 'networkidle2' });
+    await page.waitForSelector('[data-testid="welcome-start-btn"]', { timeout: 10000 });
+    const desktopChecks = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      h1: document.querySelector('h1')?.textContent?.trim(),
+      hasLeaderboardChampion: document.body.innerText.includes('@ear***d'),
+    }));
+    check(!desktopChecks.overflow, 'Desktop 1440px /scoop-racer has zero horizontal overflow');
+    check(desktopChecks.h1 === 'SCOOP RACER', 'Desktop /scoop-racer renders H1 "SCOOP RACER"');
+    check(desktopChecks.hasLeaderboardChampion, 'Live leaderboard renders masked champion (@ear***d) from API');
+
+    // Progress through Welcome -> Registration -> Countdown -> Active Gameplay
+    await page.click('[data-testid="welcome-start-btn"]');
+    await page.waitForSelector('#sr-instagram-input', { timeout: 3000 });
+    await page.type('#sr-instagram-input', '@ScoopRacerQA');
+    await page.click('form input[type="checkbox"][required]');
+    await page.click('form button[type="submit"]');
+
+    // Wait for 2.25s countdown to enter playing HUD timer
+    await page.waitForFunction(
+      () => {
+        const t = document.querySelector('[data-testid="hud-timer"]')?.textContent || '';
+        return parseInt(t, 10) < 60;
+      },
+      { timeout: 6000 }
+    );
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Space'); // Pause
+    const pausedVisible = await page.evaluate(() => document.body.innerText.includes('Race Paused'));
+    check(pausedVisible, 'Desktop Space pauses active 3D race cleanly');
+    await page.keyboard.press('Space'); // Resume
+
+    // Mobile 390x844
+    await page.setViewport({ width: 390, height: 844 });
+    await page.goto(`${baseUrl}/scoop-racer`, { waitUntil: 'networkidle2' });
+    await page.waitForSelector('[data-testid="welcome-start-btn"]', { timeout: 10000 });
+    const mobOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+    check(!mobOverflow, 'Mobile 390px /scoop-racer has zero horizontal overflow');
+
+    // Protected Staff Console (/scoop-racer/admin)
+    await page.goto(`${baseUrl}/scoop-racer/admin`, { waitUntil: 'networkidle2' });
+    const noindexPresent = await page.evaluate(() =>
+      Boolean(document.querySelector('meta[name="robots"][content*="noindex"]'))
+    );
+    check(noindexPresent, '/scoop-racer/admin includes meta robots noindex, nofollow');
+
+    await page.type('input[type="text"]', 'anstat_admin');
+    await page.type('input[type="password"]', 'StaffVerify!2026');
+    await page.click('button[type="submit"]');
+    await page.waitForFunction(() => document.body.innerText.includes('@early_bird'), { timeout: 5000 });
+    const staffSawFullHandle = await page.evaluate(() => document.body.innerText.includes('@early_bird'));
+    check(staffSawFullHandle, 'Authenticated staff admin views full Instagram handle (@early_bird) & consent audit');
+
+    check(consoleErrors.length === 0, `Zero browser console errors (found: ${consoleErrors.join('; ')})`);
+    check(pageErrors.length === 0, `Zero uncaught page errors (found: ${pageErrors.join('; ')})`);
+  } finally {
+    await browser.close();
+  }
+} finally {
+  server.close();
+}
+
+console.log(`\n============================================================================`);
+console.log(`Scoop Racer QA Results: ${passed} Passed, ${failed} Failed.`);
+if (failed > 0) {
+  process.exit(1);
+}
+console.log('🎉 ALL SCOOP RACER, ANTI-CHEAT, LEADERBOARD & CRAWLER CHECKS PASSED!');

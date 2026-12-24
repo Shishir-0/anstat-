@@ -4,37 +4,59 @@
 # Canonical Host: https://anstat.co.in
 # ============================================================
 
+AddDefaultCharset UTF-8
+
 # --- 1. MIME Types ---
 <IfModule mod_mime.c>
-  AddType text/markdown .md
-  AddType text/plain .txt
-  AddType application/json .json
-  AddType application/ld+json .jsonld
+  AddType "text/markdown; charset=utf-8" .md
+  AddType "text/plain; charset=utf-8" .txt
+  AddType "application/json; charset=utf-8" .json
+  AddType "application/ld+json; charset=utf-8" .jsonld
   AddType font/woff2 .woff2
 </IfModule>
 
-# --- 2. Explicitly allow all major search & AI crawlers ---
+# --- 1b. Security: Block Direct HTTP Access to SQL, Secrets, Config & Internal Libraries ---
+<FilesMatch "\.(sql|env|env\..+|log|bak|ini|sh)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<FilesMatch "^(_bootstrap|config\.local|scoop-racer\.config)\.php$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# --- 2. Explicitly allow legitimate search & AI crawlers ---
 <IfModule mod_setenvif.c>
-  SetEnvIfNoCase User-Agent "Googlebot"           allow_bot
-  SetEnvIfNoCase User-Agent "Googlebot-Image"     allow_bot
-  SetEnvIfNoCase User-Agent "AdsBot-Google"       allow_bot
-  SetEnvIfNoCase User-Agent "Bingbot"             allow_bot
-  SetEnvIfNoCase User-Agent "Slurp"               allow_bot
-  SetEnvIfNoCase User-Agent "DuckDuckBot"         allow_bot
-  SetEnvIfNoCase User-Agent "YandexBot"           allow_bot
-  SetEnvIfNoCase User-Agent "facebot"             allow_bot
-  SetEnvIfNoCase User-Agent "ia_archiver"         allow_bot
-  SetEnvIfNoCase User-Agent "OAI-SearchBot"      allow_bot
-  SetEnvIfNoCase User-Agent "GPTBot"              allow_bot
-  SetEnvIfNoCase User-Agent "ChatGPT-User"        allow_bot
-  SetEnvIfNoCase User-Agent "PerplexityBot"       allow_bot
-  SetEnvIfNoCase User-Agent "anthropic-ai"        allow_bot
-  SetEnvIfNoCase User-Agent "ClaudeBot"           allow_bot
-  SetEnvIfNoCase User-Agent "Claude-SearchBot"    allow_bot
-  SetEnvIfNoCase User-Agent "Google-Extended"     allow_bot
-  SetEnvIfNoCase User-Agent "Meta-ExternalAgent"  allow_bot
-  SetEnvIfNoCase User-Agent "CCBot"               allow_bot
-  SetEnvIfNoCase User-Agent "Applebot"            allow_bot
+  SetEnvIfNoCase User-Agent "Googlebot"             allow_bot
+  SetEnvIfNoCase User-Agent "Googlebot-Image"       allow_bot
+  SetEnvIfNoCase User-Agent "GoogleOther"           allow_bot
+  SetEnvIfNoCase User-Agent "AdsBot-Google"         allow_bot
+  SetEnvIfNoCase User-Agent "Bingbot"               allow_bot
+  SetEnvIfNoCase User-Agent "msnbot"                allow_bot
+  SetEnvIfNoCase User-Agent "Slurp"                 allow_bot
+  SetEnvIfNoCase User-Agent "DuckDuckBot"           allow_bot
+  SetEnvIfNoCase User-Agent "YandexBot"             allow_bot
+  SetEnvIfNoCase User-Agent "facebot"               allow_bot
+  SetEnvIfNoCase User-Agent "ia_archiver"           allow_bot
+  SetEnvIfNoCase User-Agent "OAI-SearchBot"         allow_bot
+  SetEnvIfNoCase User-Agent "ChatGPT-User"          allow_bot
+  SetEnvIfNoCase User-Agent "PerplexityBot"         allow_bot
+  SetEnvIfNoCase User-Agent "Perplexity-User"       allow_bot
+  SetEnvIfNoCase User-Agent "Claude-User"           allow_bot
+  SetEnvIfNoCase User-Agent "Claude-SearchBot"      allow_bot
+  SetEnvIfNoCase User-Agent "Meta-ExternalFetcher"  allow_bot
+  SetEnvIfNoCase User-Agent "Applebot"              allow_bot
 </IfModule>
 
 # --- 3. Error Handling: Genuine 404 Responses ---
@@ -46,6 +68,10 @@ DirectoryIndex index.php index.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Block direct access to internal Scoop Racer PHP helper libraries & migrations
+  RewriteRule ^api/scoop-racer/lib/ - [F,L]
+  RewriteRule ^api/scoop-racer/migrations/ - [F,L]
 
   # MCP Server Card discovery endpoint (canonical SEP-2127 route)
   RewriteRule ^api/mcp/server-card/?$ api/server-card.php [L,QSA]
@@ -59,14 +85,12 @@ DirectoryIndex index.php index.html
   RewriteRule ^ %1 [R=301,L]
 
   # Content Negotiation: If client requests Markdown (Accept: text/markdown)
-  # Root / and explicit index.html or index.php
   RewriteCond %{HTTP:Accept} text/(?:x-)?markdown [NC]
   RewriteCond %{REQUEST_URI} ^/?(index(\.(html|php))?)?$ [NC]
   RewriteRule ^.*$ index.php [L]
 
-  # For any route when client requests Markdown, route to negotiation engine
   RewriteCond %{HTTP:Accept} text/(?:x-)?markdown [NC]
-  RewriteCond %{REQUEST_URI} !^/(markdown|api|assets|\.well-known)/ [NC]
+  RewriteCond %{REQUEST_URI} !^/(markdown|api|assets|\.well-known|scoop-racer/admin)/ [NC]
   RewriteRule ^([^.]+)$ negotiation.php?route=$1 [L,QSA]
 
   # Dual slashless support: If a matching flat prerendered .html file exists, serve it directly
@@ -82,18 +106,23 @@ DirectoryIndex index.php index.html
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  # Route known SPA routes to index.html if static file is missing during client transitions
-  RewriteRule ^(services|marketplace|case-studies(?:/[^/]+)?|research(?:/[^/]+)?|faq|about|contact|privacy|terms|marketing-agency-bengaluru|media-production|business-solutions|ai-solutions|software-development)/?$ index.html [L]
+  # Route known SPA routes to index.html
+  RewriteRule ^(services|marketplace|scoop-racer(?:/admin)?|case-studies(?:/[^/]+)?|research(?:/[^/]+)?|faq|about|contact|privacy|terms|marketing-agency-bengaluru|media-production|business-solutions|ai-solutions|software-development)/?$ index.html [L]
 
   # Everything else that does not match a real file or route returns genuine 404
   RewriteRule ^ 404.html [L,R=404]
 </IfModule>
 
-# --- 5. Security, Link Discovery & Content-Signal Headers ---
+# --- 5. Security, Indexing, Link Discovery & Content-Signal Headers ---
 <IfModule mod_headers.c>
-  Header set X-Robots-Tag "index, follow"
+  # Mark private APIs, admin, and 404 explicitly non-indexable while allowing public HTML
+  SetEnvIf Request_URI "^/(api/|admin|scoop-racer/admin|404\.html)" IS_NOINDEX=1
+  Header set X-Robots-Tag "index, follow" env=!IS_NOINDEX
+  Header set X-Robots-Tag "noindex, nofollow" env=IS_NOINDEX
+
   Header set Content-Signal "search=yes, ai-input=yes, ai-train=no"
   Header set X-Content-Signal "search=yes, ai-input=yes, ai-train=no"
+  Header set X-Content-Type-Options "nosniff"
 
   # Ensure intermediate caches and CDNs always vary by Accept header
   Header append Vary "Accept"

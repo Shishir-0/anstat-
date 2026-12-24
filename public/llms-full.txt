@@ -229,6 +229,13 @@ Canonical: https://anstat.co.in/case-studies
 
 ---
 
+## 3C. ANSTAT × Scoopful: SCOOP RACER Campaign
+- **Campaign Route**: https://anstat.co.in/scoop-racer
+- **Tagline**: "Race. Collect. Win Free Ice Cream."
+- **Details**: A 60-second 3D endless arcade competition engineered by ANSTAT in partnership with Scoopful (`https://scoopful.in/`). Players register with their Instagram handle and explicit competition consent; scores are replayed server-side on Hostinger MySQL/MariaDB before entering monthly and all-time public leaderboards with masked handles (`@shi***r` default).
+
+---
+
 ## 4. Technical Research & Engineering Hub
 Canonical Hub: https://anstat.co.in/research
 
