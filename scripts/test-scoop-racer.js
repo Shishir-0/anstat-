@@ -761,6 +761,40 @@ try {
       `Zero horizontal overflow across all ${targetViewports.length} viewports (320px to 1440px) x ${sweepRoutes.length} key routes`
     );
 
+    // Verify "Discuss Your Project" CTA sizing + non-overlap on mobile (320px, 360px, 390px)
+    let ctaSizingOk = true;
+    for (const mw of [320, 360, 390]) {
+      await page.setViewport({ width: mw, height: 800, isMobile: true, hasTouch: true });
+      await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+      const metrics = await page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const headerLogo = document.querySelector('header a[aria-label="ANSTAT Home"]')?.getBoundingClientRect();
+        const headerToggle = document.querySelector('header button[aria-controls="mobile-nav-panel"]')?.getBoundingClientRect();
+        const buttons = Array.from(document.querySelectorAll('a, button'))
+          .filter((el) => el.textContent && el.textContent.includes('Discuss Your Project') && el.offsetParent !== null)
+          .map((el) => {
+            const r = el.getBoundingClientRect();
+            const inHeader = Boolean(el.closest('header'));
+            return { width: r.width, height: r.height, left: r.left, right: r.right, vw, inHeader };
+          });
+        return { headerLogo, headerToggle, buttons };
+      });
+      if (metrics.buttons.length === 0) ctaSizingOk = false;
+      let hasHeaderCta = false;
+      for (const m of metrics.buttons) {
+        if (m.height < 38 || m.left < 0 || m.right > m.vw) {
+          ctaSizingOk = false;
+        }
+        if (m.inHeader) {
+          hasHeaderCta = true;
+          if (metrics.headerLogo && m.left < metrics.headerLogo.right + 4) ctaSizingOk = false;
+          if (metrics.headerToggle && m.right > metrics.headerToggle.left - 4) ctaSizingOk = false;
+        }
+      }
+      if (!hasHeaderCta) ctaSizingOk = false;
+    }
+    check(ctaSizingOk, 'Top-right and page Discuss Your Project buttons render without overlap/clipping on 320px, 360px & 390px mobile');
+
     // Protected Staff Console (/scoop-racer/admin)
     await page.goto(`${baseUrl}/scoop-racer/admin`, { waitUntil: 'networkidle2' });
     const noindexPresent = await page.evaluate(() =>

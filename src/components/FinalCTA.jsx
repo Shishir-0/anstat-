@@ -58,12 +58,12 @@ export default function FinalCTA() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ delay: 0.3 }}
-          className="flex flex-col sm:flex-row items-center justify-center gap-4"
+          className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4"
         >
           <a
             href="#enquiry"
             onClick={scrollToEnquiry}
-            className="btn-primary w-full sm:w-auto text-base py-3.5 px-8 shadow-md"
+            className="btn-primary w-full max-w-[290px] sm:w-auto sm:max-w-none min-h-[48px] text-sm sm:text-base py-3 px-6 sm:py-3.5 sm:px-8 shadow-md"
           >
             <span>Discuss Your Project</span>
             <svg className="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -80,7 +80,7 @@ export default function FinalCTA() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackWhatsAppClick("final_cta_whatsapp")}
-            className="btn-secondary w-full sm:w-auto text-base py-3.5 px-8"
+            className="btn-secondary w-full max-w-[290px] sm:w-auto sm:max-w-none min-h-[48px] text-sm sm:text-base py-3 px-6 sm:py-3.5 sm:px-8"
           >
             Chat on WhatsApp
           </a>

@@ -81,11 +81,11 @@ export default function Hero() {
         </p>
 
         {/* Primary & Secondary Actions */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-6">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-3.5 mb-6">
           <a
             href="#enquiry"
             onClick={scrollToEnquiry}
-            className="btn-primary w-full sm:w-auto text-base py-3.5 px-8 shadow-md"
+            className="btn-primary w-full max-w-[290px] sm:w-auto sm:max-w-none min-h-[48px] text-sm sm:text-base py-3 px-6 sm:py-3.5 sm:px-8 shadow-md"
           >
             <span>Discuss Your Project</span>
             <svg className="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -99,7 +99,7 @@ export default function Hero() {
 
           <Link
             to="/case-studies"
-            className="btn-secondary w-full sm:w-auto text-base py-3.5 px-8"
+            className="btn-secondary w-full max-w-[290px] sm:w-auto sm:max-w-none min-h-[48px] text-sm sm:text-base py-3 px-6 sm:py-3.5 sm:px-8"
           >
             Explore Our Work
           </Link>

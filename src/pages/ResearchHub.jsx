@@ -142,7 +142,7 @@ export default function ResearchHub() {
             <Link
               to="/contact"
               onClick={() => trackPrimaryCtaClick("research_hub_cta", "Discuss Your Project")}
-              className="btn-primary text-sm py-3 px-7"
+              className="btn-primary w-full max-w-[290px] sm:w-auto sm:max-w-none min-h-[48px] text-sm sm:text-base py-3 px-6 sm:py-3.5 sm:px-7"
             >
               Discuss Your Project
             </Link>

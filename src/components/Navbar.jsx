@@ -94,12 +94,12 @@ export default function Navbar() {
           : "bg-white/85 backdrop-blur-sm border-b border-[#E1E9E2]/60 py-4"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
           {/* Brand Logo */}
           <Link
             to="/"
-            className="flex items-center gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] rounded-lg flex-shrink-0"
+            className="flex items-center gap-2 sm:gap-3 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16804A] rounded-lg flex-shrink-0"
             aria-label="ANSTAT Home"
           >
             <img
@@ -107,13 +107,13 @@ export default function Navbar() {
               alt="ANSTAT Logo"
               width="44"
               height="44"
-              className="h-9 md:h-11 w-auto object-contain transition-transform group-hover:scale-105 duration-200"
+              className="h-8 sm:h-10 md:h-11 w-auto object-contain transition-transform group-hover:scale-105 duration-200"
             />
             <div className="flex flex-col">
-              <span className="font-extrabold text-lg md:text-xl text-[#18372A] tracking-tight leading-none">
+              <span className="font-extrabold text-base sm:text-lg md:text-xl text-[#18372A] tracking-tight leading-none">
                 ANSTAT
               </span>
-              <span className="text-[10px] uppercase font-semibold text-[#68766E] tracking-widest mt-0.5">
+              <span className="hidden sm:block text-[10px] uppercase font-semibold text-[#68766E] tracking-widest mt-0.5">
                 Technology &amp; Growth
               </span>
             </div>
@@ -293,14 +293,14 @@ export default function Navbar() {
           </nav>
 
           {/* Action Button & Mobile Toggle */}
-          <div className="flex items-center gap-3 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
             <Link
               to={location.pathname === "/" ? "#enquiry" : "/contact"}
               onClick={(e) => handleEnquiryClick(e, "navbar_desktop_cta")}
-              className="btn-primary text-xs md:text-sm py-2.5 px-5 shadow-sm hidden sm:inline-flex whitespace-nowrap"
+              className="btn-primary min-h-[40px] sm:min-h-[44px] text-[11px] min-[375px]:text-xs sm:text-sm py-2 px-2.5 min-[375px]:px-3.5 sm:py-2.5 sm:px-5 shadow-xs sm:shadow-sm inline-flex whitespace-nowrap"
             >
               <span>Discuss Your Project</span>
-              <svg className="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <svg className="w-4 h-4 ml-1 hidden md:inline-block" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path
                   fillRule="evenodd"
                   d="M5 10a.75.75 0 01.75-.75h8.638L11.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 11-1.04-1.08l3.158-2.96H5.75A.75.75 0 015 10z"
@@ -470,7 +470,7 @@ export default function Navbar() {
               <Link
                 to={location.pathname === "/" ? "#enquiry" : "/contact"}
                 onClick={(e) => handleEnquiryClick(e, "navbar_mobile_cta")}
-                className="btn-primary w-full text-center py-3 text-sm justify-center"
+                className="btn-primary w-full max-w-[300px] mx-auto min-h-[48px] text-center py-3 px-6 text-sm justify-center flex"
               >
                 Discuss Your Project
               </Link>

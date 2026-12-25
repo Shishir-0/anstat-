@@ -18,7 +18,6 @@ import EnquiryForm from "./components/EnquiryForm";
 import ScoopRacerPromoBanner from "./components/scoopRacer/ScoopRacerPromoBanner";
 import Footer from "./components/Footer";
 import AnstatWebMcpTools from "./components/AnstatWebMcpTools";
-import FallingLeavesEffect from "./components/seasonal/FallingLeavesEffect";
 
 // Lazy-loaded route components for performance & code-splitting
 const Services = lazy(() => import("./pages/Services"));
@@ -298,7 +297,6 @@ export default function App() {
       <BrowserRouter>
         <ScrollToTop />
         <AnstatWebMcpTools />
-        <FallingLeavesEffect />
         <GlobalLayout>
           <Suspense
             fallback={

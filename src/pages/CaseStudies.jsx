@@ -418,7 +418,7 @@ export default function CaseStudies() {
             <Link
               to="/contact"
               onClick={() => trackPrimaryCtaClick("case_studies_bottom", "Discuss Your Project")}
-              className="btn-primary text-sm py-3.5 px-8 shadow-sm"
+              className="btn-primary w-full max-w-[290px] sm:w-auto sm:max-w-none min-h-[48px] text-sm sm:text-base py-3 px-6 sm:py-3.5 sm:px-8 shadow-sm"
             >
               Discuss Your Project
             </Link>
