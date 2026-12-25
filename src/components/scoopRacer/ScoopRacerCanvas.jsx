@@ -6,6 +6,7 @@ import {
 } from "../../game/scoopRacer/simulation";
 import { ScoopRacerSoundEngine } from "../../game/scoopRacer/soundEngine";
 import { trackScoopRacerEvent } from "../../utils/analytics";
+import { scoopRacerApiUrl, parseScoopRacerResponse } from "../../utils/scoopRacerApi";
 
 const INSTAGRAM_REGEX = /^[a-z0-9._]{2,30}$/;
 const SWIPE_THRESHOLD_PX = 34;
@@ -21,16 +22,20 @@ function normalizeInstagramHandle(raw) {
 }
 
 export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboard }) {
+  const arenaRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const soundRef = useRef(null);
   const activeRunRef = useRef(null);
   const gestureRef = useRef(null);
+  const swipeTimerRef = useRef(null);
 
   // Game UI states: loading | webgl_unsupported | welcome | registration | countdown | playing | paused | final_score
   const [phase, setPhase] = useState("loading");
   const [countdownVal, setCountdownVal] = useState(3);
   const [swipeFeedback, setSwipeFeedback] = useState(null); // 'left' | 'right' | null
+  const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
+  const [fullscreenSupported, setFullscreenSupported] = useState(false);
   const [hud, setHud] = useState({
     score: 0,
     lane: 1,
@@ -80,7 +85,7 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
       setVerifyMessage("Verifying run replay and score with Hostinger server...");
 
       try {
-        const res = await fetch("/api/scoop-racer/submit.php", {
+        const res = await fetch(scoopRacerApiUrl("submit.php"), {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
@@ -91,11 +96,7 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
             inputEvents: summary.inputEvents,
           }),
         });
-        const contentType = res.headers.get("content-type") || "";
-        if (!contentType.includes("application/json")) {
-          throw new Error("Non-JSON response from submission server.");
-        }
-        const payload = await res.json();
+        const { payload } = await parseScoopRacerResponse(res);
         if (!res.ok || !payload.ok) {
           setSubmitState("rejected");
           setVerifyMessage(payload.error || "Score verification rejected.");
@@ -122,9 +123,12 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
           end_reason: summary.endReason,
         });
         onScoreSubmitted?.();
-      } catch {
+      } catch (err) {
         setSubmitState("offline");
-        setVerifyMessage("Server submission endpoint unreachable in this environment. Deploy PHP + MySQL on Hostinger to save official leaderboard scores.");
+        setVerifyMessage(
+          err?.message ||
+            "Competition server unavailable. Verify Hostinger PHP + MySQL deployment to record official scores."
+        );
       }
     },
     [onScoreSubmitted]
@@ -207,6 +211,77 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
     return () => document.removeEventListener("visibilitychange", onVis);
   }, [phase]);
 
+  // Explicit Browser Fullscreen API detection + listener
+  useEffect(() => {
+    const el = arenaRef.current;
+    const supported = Boolean(
+      el &&
+        (document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+        (typeof el.requestFullscreen === "function" || typeof el.webkitRequestFullscreen === "function")
+    );
+    setFullscreenSupported(supported);
+
+    const onFsChange = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      setIsBrowserFullscreen(Boolean(fsEl));
+      engineRef.current?.handleResize();
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
+    };
+  }, []);
+
+  // Lock document scroll & expand canvas cleanly during immersive active gameplay
+  const isImmersivePlay = phase === "countdown" || phase === "playing" || phase === "paused";
+  useEffect(() => {
+    if (!isImmersivePlay && !isBrowserFullscreen) {
+      engineRef.current?.handleResize();
+      return undefined;
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const rafResize = requestAnimationFrame(() => engineRef.current?.handleResize());
+    return () => {
+      cancelAnimationFrame(rafResize);
+      document.body.style.overflow = prevOverflow;
+      requestAnimationFrame(() => engineRef.current?.handleResize());
+    };
+  }, [isImmersivePlay, isBrowserFullscreen]);
+
+  const toggleBrowserFullscreen = useCallback(async () => {
+    const el = arenaRef.current;
+    if (!el) return;
+    try {
+      const activeFs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (activeFs) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else {
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      }
+    } catch {
+      // Browser denied or unsupported fullscreen request
+    }
+  }, []);
+
+  const exitPlayArenaToPage = useCallback(async () => {
+    engineRef.current?.abortRound();
+    const activeFs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (activeFs) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch {
+        // ignore
+      }
+    }
+    setPhase("welcome");
+  }, []);
+
   const togglePause = useCallback(() => {
     if (phase === "playing") {
       engineRef.current?.setPaused(true);
@@ -217,12 +292,22 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
     }
   }, [phase]);
 
-  const triggerSwipeCue = useCallback((dir) => {
-    setSwipeFeedback(dir < 0 ? "left" : "right");
-    window.setTimeout(() => setSwipeFeedback(null), 160);
-  }, []);
+  // Canonical directional control: moveLane(-1) = LEFT, moveLane(+1) = RIGHT
+  // Shared identically across swipe gestures, keyboard, and on-screen buttons.
+  const moveLane = useCallback(
+    (delta) => {
+      if (phase !== "playing") return;
+      const dir = delta < 0 ? -1 : delta > 0 ? 1 : 0;
+      if (dir === 0) return;
+      engineRef.current?.queueLaneMove(dir);
+      setSwipeFeedback(dir < 0 ? "left" : "right");
+      if (swipeTimerRef.current) window.clearTimeout(swipeTimerRef.current);
+      swipeTimerRef.current = window.setTimeout(() => setSwipeFeedback(null), 160);
+    },
+    [phase]
+  );
 
-  // Robust Pointer-Events Swipe Controller (1 lane move per horizontal swipe >= 34px)
+  // Robust Pointer-Events Swipe Controller (deltaX = endX - startX; negative = LEFT, positive = RIGHT)
   const handleCanvasPointerDown = (e) => {
     if (phase !== "playing" || !e.isPrimary) return;
     gestureRef.current = {
@@ -243,10 +328,10 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
     const g = gestureRef.current;
     if (!g || g.pointerId !== e.pointerId || g.triggered || phase !== "playing") return;
 
-    const dx = e.clientX - g.startX;
-    const dy = e.clientY - g.startY;
-    const absX = Math.abs(dx);
-    const absY = Math.abs(dy);
+    const deltaX = e.clientX - g.startX;
+    const deltaY = e.clientY - g.startY;
+    const absX = Math.abs(deltaX);
+    const absY = Math.abs(deltaY);
 
     if (!g.lockAxis) {
       if (absY >= 26 && absY > absX * 1.4) {
@@ -256,9 +341,7 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
       if (absX >= SWIPE_THRESHOLD_PX && absX > absY * 1.15) {
         g.lockAxis = "x";
         g.triggered = true;
-        const dir = dx < 0 ? -1 : 1;
-        engineRef.current?.queueLaneMove(dir);
-        triggerSwipeCue(dir);
+        moveLane(deltaX < 0 ? -1 : 1);
       }
     }
   };
@@ -289,7 +372,7 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
       setIsRegistering(true);
 
       try {
-        const res = await fetch("/api/scoop-racer/register.php", {
+        const res = await fetch(scoopRacerApiUrl("register.php"), {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({
@@ -299,11 +382,7 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
             promoOptIn: promoOptIn,
           }),
         });
-        const contentType = res.headers.get("content-type") || "";
-        if (!contentType.includes("application/json")) {
-          throw new Error("Server database API unavailable in this static preview.");
-        }
-        const data = await res.json();
+        const { payload: data } = await parseScoopRacerResponse(res);
         if (!res.ok || !data.ok) {
           setRegError(data.error || "Could not register player session.");
           setIsRegistering(false);
@@ -317,9 +396,10 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
         trackScoopRacerEvent("player_registered");
         setIsRegistering(false);
         setPhase("countdown");
-      } catch {
+      } catch (err) {
         setRegError(
-          "Competition server (/api/scoop-racer/register.php) is offline in local static preview. Configure Hostinger PHP + MySQL to enable live registered runs."
+          err?.message ||
+            "Competition server unavailable. Confirm Hostinger PHP + MySQL database configuration."
         );
         setIsRegistering(false);
       }
@@ -336,10 +416,10 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
       if (phase === "playing") {
         if (e.code === "ArrowLeft" || e.code === "KeyA") {
           e.preventDefault();
-          engineRef.current?.queueLaneMove(-1);
+          moveLane(-1);
         } else if (e.code === "ArrowRight" || e.code === "KeyD") {
           e.preventDefault();
-          engineRef.current?.queueLaneMove(1);
+          moveLane(1);
         } else if (e.code === "Space" || e.code === "KeyP" || e.code === "Escape") {
           e.preventDefault();
           togglePause();
@@ -365,7 +445,7 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [phase, togglePause, startFreshSessionWithSavedPlayer]);
+  }, [phase, moveLane, togglePause, startFreshSessionWithSavedPlayer]);
 
   const toggleSfx = () => {
     const next = !sfxEnabled;
@@ -411,14 +491,26 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
 
   return (
     <div
+      ref={arenaRef}
       data-testid="scoop-racer-arena"
       data-lane={hud.lane}
       data-phase={phase}
-      className="bg-white border-2 border-[#C4DFC9] rounded-2xl sm:rounded-3xl shadow-md overflow-hidden"
+      className={`${
+        isImmersivePlay || isBrowserFullscreen
+          ? "sr-fullscreen-overlay bg-[#E8F5EE]"
+          : "relative sr-fullscreen-stage bg-[#E8F5EE]"
+      } overflow-hidden select-none`}
     >
-      {/* Responsive Mobile-First HUD Bar */}
-      <div className="bg-[#18372A] text-white px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-        <div className="grid grid-cols-4 sm:flex items-center gap-2.5 sm:gap-6 w-full sm:w-auto text-center sm:text-left">
+      {/* Floating Full-Screen Top HUD Bar (Safe-Area Aware) */}
+      <div
+        style={{
+          paddingTop: "max(0.5rem, env(safe-area-inset-top))",
+          paddingLeft: "max(0.75rem, env(safe-area-inset-left))",
+          paddingRight: "max(0.75rem, env(safe-area-inset-right))",
+        }}
+        className="absolute top-0 inset-x-0 z-20 bg-[#18372A]/82 backdrop-blur-xs text-white pb-2.5 sm:pb-3 flex flex-wrap items-center justify-between gap-2 sm:gap-4 border-b border-white/10"
+      >
+        <div className="grid grid-cols-4 sm:flex items-center gap-2 sm:gap-6 w-full sm:w-auto text-center sm:text-left">
           <div>
             <span className="text-[9px] sm:text-[10px] uppercase tracking-wider text-[#8FE3B0] font-bold block">
               Time
@@ -468,7 +560,7 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
           </div>
         </div>
 
-        {/* Streak Badge + Touch-Sized Audio & Pause Controls */}
+        {/* Streak Badge + Touch-Sized Audio, Fullscreen & Pause Controls */}
         <div className="flex items-center justify-between sm:justify-end gap-1.5 w-full sm:w-auto pt-1 sm:pt-0 border-t border-white/10 sm:border-t-0">
           {hud.streak >= 3 ? (
             <div className="bg-[#16804A] border border-[#4ADE80]/40 px-2.5 py-1 rounded-full text-[11px] font-extrabold text-[#FDE047]">
@@ -476,7 +568,7 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
             </div>
           ) : (
             <span className="text-[11px] text-[#8FE3B0] font-medium sm:hidden">
-              {phase === "playing" ? "Swipe left / right on track" : "ANSTAT × SCOOPFUL"}
+              {phase === "playing" ? "Swipe left / right anywhere" : "ANSTAT × SCOOPFUL"}
             </span>
           )}
 
@@ -485,7 +577,7 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
               type="button"
               onClick={toggleSfx}
               aria-pressed={sfxEnabled}
-              className="min-h-[40px] sm:min-h-[36px] px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer touch-manipulation"
+              className="min-h-[38px] sm:min-h-[36px] px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer touch-manipulation"
             >
               {sfxEnabled ? "SFX On" : "SFX Off"}
             </button>
@@ -493,15 +585,26 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
               type="button"
               onClick={toggleMusic}
               aria-pressed={musicEnabled}
-              className="min-h-[40px] sm:min-h-[36px] px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer touch-manipulation"
+              className="min-h-[38px] sm:min-h-[36px] px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer touch-manipulation"
             >
               {musicEnabled ? "Music" : "Muted"}
             </button>
+            {fullscreenSupported && (
+              <button
+                type="button"
+                data-testid="fullscreen-toggle-btn"
+                onClick={toggleBrowserFullscreen}
+                aria-pressed={isBrowserFullscreen}
+                className="min-h-[38px] sm:min-h-[36px] px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer touch-manipulation"
+              >
+                {isBrowserFullscreen ? "Exit FS" : "Fullscreen"}
+              </button>
+            )}
             {(phase === "playing" || phase === "paused") && (
               <button
                 type="button"
                 onClick={togglePause}
-                className="min-h-[40px] sm:min-h-[36px] px-3 py-1.5 rounded-lg bg-[#E8F3EB] text-[#18372A] hover:bg-white text-[11px] sm:text-xs font-bold transition-colors cursor-pointer touch-manipulation"
+                className="min-h-[38px] sm:min-h-[36px] px-3 py-1.5 rounded-lg bg-[#E8F3EB] text-[#18372A] hover:bg-white text-[11px] sm:text-xs font-bold transition-colors cursor-pointer touch-manipulation"
               >
                 {phase === "paused" ? "Resume" : "Pause"}
               </button>
@@ -510,8 +613,8 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
         </div>
       </div>
 
-      {/* Portrait-Friendly Mobile 3D Stage */}
-      <div className="relative w-full h-[56vh] min-h-[340px] max-h-[540px] sm:h-auto sm:aspect-[16/9] sm:max-h-[580px] bg-[#E8F5EE] select-none overflow-hidden">
+      {/* 100% Full-Screen 3D Game Stage */}
+      <div className="relative w-full h-full bg-[#E8F5EE] select-none overflow-hidden">
         <canvas
           ref={canvasRef}
           aria-label="Scoop Racer 3D endless arcade canvas — swipe left or right to switch lanes"
@@ -528,9 +631,10 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
         {swipeFeedback && phase === "playing" && (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute top-4 ${
+            style={{ top: "max(5.5rem, calc(env(safe-area-inset-top) + 4.5rem))" }}
+            className={`pointer-events-none absolute ${
               swipeFeedback === "left" ? "left-4" : "right-4"
-            } bg-[#18372A]/75 text-white text-xs font-extrabold px-3 py-1.5 rounded-full`}
+            } bg-[#18372A]/82 text-white text-xs font-extrabold px-3 py-1.5 rounded-full shadow-md`}
           >
             {swipeFeedback === "left" ? "← Lane Left" : "Lane Right →"}
           </div>
@@ -758,6 +862,13 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
                 >
                   Restart Fresh Round
                 </button>
+                <button
+                  type="button"
+                  onClick={exitPlayArenaToPage}
+                  className="text-xs font-semibold text-[#68766E] hover:text-[#18372A] py-1.5 cursor-pointer"
+                >
+                  Exit Fullscreen Arena
+                </button>
               </div>
             </div>
           </div>
@@ -837,32 +948,48 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
         )}
       </div>
 
-      {/* Responsive Bottom Controls Bar (Swipe Primary on Mobile + Optional Touch Buttons) */}
-      <div className="bg-[#F4F7F4] border-t border-[#E1E9E2] px-3 sm:px-5 py-2.5 sm:py-3 flex flex-col sm:flex-row items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-center">
-          <button
-            type="button"
-            aria-label="Steer Left"
-            onPointerDown={() => engineRef.current?.queueLaneMove(-1)}
-            className="flex-1 sm:flex-none min-h-[48px] px-6 py-2.5 rounded-2xl bg-white hover:bg-[#E8F3EB] active:scale-95 border-2 border-[#C4DFC9] font-extrabold text-sm text-[#18372A] shadow-xs touch-manipulation cursor-pointer transition-transform"
-          >
-            ← Left
-          </button>
-          <button
-            type="button"
-            aria-label="Steer Right"
-            onPointerDown={() => engineRef.current?.queueLaneMove(1)}
-            className="flex-1 sm:flex-none min-h-[48px] px-6 py-2.5 rounded-2xl bg-white hover:bg-[#E8F3EB] active:scale-95 border-2 border-[#C4DFC9] font-extrabold text-sm text-[#18372A] shadow-xs touch-manipulation cursor-pointer transition-transform"
-          >
-            Right →
-          </button>
-        </div>
+      {/* Floating Safe-Area Bottom Steering Controls (Active Gameplay Only) */}
+      {phase === "playing" && (
+        <div
+          style={{
+            paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
+            paddingLeft: "max(0.75rem, env(safe-area-inset-left))",
+            paddingRight: "max(0.75rem, env(safe-area-inset-right))",
+          }}
+          className="pointer-events-none absolute bottom-0 inset-x-0 z-20 flex flex-col items-center gap-1.5"
+        >
+          <div className="pointer-events-auto flex items-center justify-between sm:justify-center gap-3 w-full max-w-md px-1">
+            <button
+              type="button"
+              data-testid="btn-steer-left"
+              aria-label="Steer Left"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                moveLane(-1);
+              }}
+              className="flex-1 sm:flex-none min-h-[50px] px-7 py-2.5 rounded-2xl bg-white/90 hover:bg-white active:scale-95 border-2 border-[#C4DFC9] font-extrabold text-sm text-[#18372A] shadow-lg touch-manipulation cursor-pointer transition-transform backdrop-blur-xs"
+            >
+              ← Left
+            </button>
+            <button
+              type="button"
+              data-testid="btn-steer-right"
+              aria-label="Steer Right"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                moveLane(1);
+              }}
+              className="flex-1 sm:flex-none min-h-[50px] px-7 py-2.5 rounded-2xl bg-white/90 hover:bg-white active:scale-95 border-2 border-[#C4DFC9] font-extrabold text-sm text-[#18372A] shadow-lg touch-manipulation cursor-pointer transition-transform backdrop-blur-xs"
+            >
+              Right →
+            </button>
+          </div>
 
-        <div className="text-[11px] sm:text-xs text-[#68766E] text-center sm:text-right">
-          <span className="font-semibold text-[#18372A]">Mobile:</span> Swipe anywhere on track &bull;{" "}
-          <span className="font-semibold text-[#18372A]">Desktop:</span> Arrow keys / A &amp; D / Space
+          <div className="hidden sm:block text-[11px] font-semibold text-white bg-[#18372A]/70 px-3 py-1 rounded-full backdrop-blur-xs">
+            Swipe anywhere or use Arrow Keys / A &amp; D · Space to Pause
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

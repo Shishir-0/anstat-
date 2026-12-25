@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { scoopRacerApiUrl, parseScoopRacerResponse } from "../../utils/scoopRacerApi";
 
 function formatCountdown(seconds) {
   if (!seconds || seconds <= 0) return "Ended";
@@ -25,7 +26,7 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
   const [apiUnavailable, setApiUnavailable] = useState(false);
   const [data, setData] = useState(null);
 
-  // Privacy deletion request drawer
+  // Player data removal request drawer (request-only; admin verification required for deletion)
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [privacyHandle, setPrivacyHandle] = useState("");
   const [privacyNotes, setPrivacyNotes] = useState("");
@@ -39,14 +40,10 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
       params.set("page", String(page));
       params.set("limit", "12");
 
-      const res = await fetch(`/api/scoop-racer/leaderboard.php?${params.toString()}`, {
+      const res = await fetch(scoopRacerApiUrl(`leaderboard.php?${params.toString()}`), {
         headers: { Accept: "application/json" },
       });
-      const contentType = res.headers.get("content-type") || "";
-      if (!contentType.includes("application/json")) {
-        throw new Error("Non-JSON response");
-      }
-      const json = await res.json();
+      const { payload: json } = await parseScoopRacerResponse(res);
       if (!res.ok || !json.ok) {
         throw new Error(json.error || "Failed to load leaderboard");
       }
@@ -70,9 +67,9 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
 
   const handlePrivacySubmit = async (e) => {
     e.preventDefault();
-    setPrivacyStatus("Submitting request...");
+    setPrivacyStatus("Sending request to administrator...");
     try {
-      const res = await fetch("/api/scoop-racer/privacy-request.php", {
+      const res = await fetch(scoopRacerApiUrl("privacy-request.php"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
@@ -80,7 +77,7 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
           notes: privacyNotes,
         }),
       });
-      const json = await res.json();
+      const { payload: json } = await parseScoopRacerResponse(res);
       if (!res.ok || !json.ok) {
         setPrivacyStatus(json.error || "Could not submit removal request.");
         return;
@@ -88,9 +85,8 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
       setPrivacyStatus(json.message);
       setPrivacyHandle("");
       setPrivacyNotes("");
-      fetchLeaderboard();
-    } catch {
-      setPrivacyStatus("Privacy request endpoint unavailable outside Hostinger PHP environment.");
+    } catch (err) {
+      setPrivacyStatus(err?.message || "Privacy request endpoint unavailable.");
     }
   };
 
@@ -183,7 +179,7 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
           </div>
         </div>
 
-        {/* Privacy Data Removal Request Panel */}
+        {/* Privacy Data Removal Request Panel (Admin Approval Required) */}
         {showPrivacyModal && (
           <form
             onSubmit={handlePrivacySubmit}
@@ -193,7 +189,7 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
               Request Removal of Your Player Data
             </h3>
             <p className="text-xs text-[#435149] mb-4">
-              Enter your registered Instagram handle to hide leaderboard entries immediately and queue deletion from our records.
+              Submit your registered Instagram handle to send a removal request to the ANSTAT administrator. Your leaderboard score stays active until the administrator verifies ownership and approves removal.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
               <input
@@ -208,11 +204,11 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
                 type="text"
                 value={privacyNotes}
                 onChange={(e) => setPrivacyNotes(e.target.value)}
-                placeholder="Optional note"
+                placeholder="Verification details / reason (optional)"
                 className="min-h-[44px] px-3 py-2 rounded-xl border border-[#E1E9E2] text-base sm:text-sm"
               />
               <button type="submit" className="btn-primary text-xs py-2.5 px-4 cursor-pointer">
-                Submit Removal Request
+                Send Removal Request
               </button>
             </div>
             {privacyStatus && <p className="text-xs font-medium text-[#16804A]">{privacyStatus}</p>}

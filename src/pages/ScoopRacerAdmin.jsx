@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
+import { scoopRacerApiUrl, parseScoopRacerResponse } from "../utils/scoopRacerApi";
 
 export default function ScoopRacerAdmin() {
   const [checkingSession, setCheckingSession] = useState(true);
@@ -26,12 +27,12 @@ export default function ScoopRacerAdmin() {
   const loadDashboard = useCallback(
     async (requestedPeriod = period) => {
       const q = requestedPeriod ? `?period=${encodeURIComponent(requestedPeriod)}` : "";
-      const res = await fetch(`/api/scoop-racer/admin-winners.php${q}`, {
+      const res = await fetch(scoopRacerApiUrl(`admin-winners.php${q}`), {
         credentials: "include",
         headers: { Accept: "application/json" },
       });
       if (!res.ok) return;
-      const json = await res.json();
+      const { payload: json } = await parseScoopRacerResponse(res);
       if (json.ok) {
         setPeriod(json.period);
         setPeriods(json.availablePeriods || []);
@@ -47,19 +48,16 @@ export default function ScoopRacerAdmin() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch("/api/scoop-racer/admin-auth.php", {
+        const res = await fetch(scoopRacerApiUrl("admin-auth.php"), {
           credentials: "include",
           headers: { Accept: "application/json" },
         });
-        const ct = res.headers.get("content-type") || "";
-        if (ct.includes("application/json")) {
-          const json = await res.json();
-          if (json.ok && json.authenticated) {
-            setAuthenticated(true);
-            setCsrfToken(json.csrfToken || "");
-            setStaffUser(json.staff || null);
-            await loadDashboard("");
-          }
+        const { payload: json } = await parseScoopRacerResponse(res);
+        if (json.ok && json.authenticated) {
+          setAuthenticated(true);
+          setCsrfToken(json.csrfToken || "");
+          setStaffUser(json.staff || null);
+          await loadDashboard("");
         }
       } catch {
         // Not running against PHP backend
@@ -74,13 +72,13 @@ export default function ScoopRacerAdmin() {
     setLoginError("");
     setLoggingIn(true);
     try {
-      const res = await fetch("/api/scoop-racer/admin-auth.php", {
+      const res = await fetch(scoopRacerApiUrl("admin-auth.php"), {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ action: "login", username, password }),
       });
-      const json = await res.json();
+      const { payload: json } = await parseScoopRacerResponse(res);
       if (!res.ok || !json.ok) {
         setLoginError(json.error || "Authentication failed.");
         setLoggingIn(false);
@@ -99,10 +97,13 @@ export default function ScoopRacerAdmin() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/scoop-racer/admin-auth.php", {
+    await fetch(scoopRacerApiUrl("admin-auth.php"), {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}),
+      },
       body: JSON.stringify({ action: "logout" }),
     }).catch(() => {});
     setAuthenticated(false);
@@ -112,7 +113,7 @@ export default function ScoopRacerAdmin() {
 
   const handleWinnerUpdate = async (entryId, updates) => {
     setStatusMsg("Saving winner status...");
-    const res = await fetch("/api/scoop-racer/admin-winners.php", {
+    const res = await fetch(scoopRacerApiUrl("admin-winners.php"), {
       method: "POST",
       credentials: "include",
       headers: {
@@ -139,7 +140,7 @@ export default function ScoopRacerAdmin() {
     e.preventDefault();
     if (!campaign) return;
     setStatusMsg("Saving campaign config...");
-    const res = await fetch("/api/scoop-racer/admin-winners.php", {
+    const res = await fetch(scoopRacerApiUrl("admin-winners.php"), {
       method: "POST",
       credentials: "include",
       headers: {
@@ -158,6 +159,35 @@ export default function ScoopRacerAdmin() {
     });
     const json = await res.json();
     setStatusMsg(json.ok ? "Campaign configuration saved." : json.error || "Failed to save.");
+  };
+
+  const handleDataRequestDecision = async (requestId, decision, handleLabel) => {
+    if (
+      decision === "approve_hard_delete" &&
+      !window.confirm(`Permanently delete @${handleLabel} and all of their runs/leaderboard scores?`)
+    ) {
+      return;
+    }
+    setStatusMsg(`Processing @${handleLabel}...`);
+    const res = await fetch(scoopRacerApiUrl("admin-winners.php"), {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "X-CSRF-Token": csrfToken,
+      },
+      body: JSON.stringify({
+        action: "process_data_request",
+        requestId,
+        decision,
+      }),
+    });
+    const { payload: json } = await parseScoopRacerResponse(res);
+    setStatusMsg(json.ok ? json.message : json.error || "Action failed.");
+    if (json.ok) {
+      loadDashboard(period);
+    }
   };
 
   return (
@@ -439,13 +469,62 @@ export default function ScoopRacerAdmin() {
                 </div>
 
                 <div>
-                  <h2 className="text-base font-extrabold text-[#18372A] mb-2">
+                  <h2 className="text-base font-extrabold text-[#18372A] mb-1">
                     Player Data Removal Queue ({dataRequests.length})
                   </h2>
-                  <div className="max-h-40 overflow-y-auto space-y-2 text-xs">
+                  <p className="text-[11px] text-[#68766E] mb-2">
+                    {staffUser?.role === "admin"
+                      ? "Only administrator role can approve deletion, hide players, or restore active status."
+                      : "Read-only queue (Administrator role required to approve removals)."}
+                  </p>
+                  <div className="max-h-60 overflow-y-auto space-y-2 text-xs">
                     {dataRequests.map((dr) => (
-                      <div key={dr.id} className="p-2.5 rounded-lg bg-[#F4F7F4] border border-[#E1E9E2]">
-                        <strong>@{dr.instagram_username}</strong> · {dr.status} ({dr.requested_at})
+                      <div key={dr.id} className="p-3 rounded-xl bg-[#F4F7F4] border border-[#E1E9E2] space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <strong className="text-[#18372A]">@{dr.instagram_username}</strong>{" "}
+                            <span className="text-[#68766E]">
+                              · {dr.status} ({dr.requested_at})
+                            </span>
+                          </div>
+                          {staffUser?.role === "admin" && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {dr.status === "open" && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDataRequestDecision(dr.id, "approve_hard_delete", dr.instagram_username)}
+                                    className="px-2.5 py-1 rounded bg-red-600 hover:bg-red-700 text-white font-bold text-[11px] cursor-pointer"
+                                  >
+                                    Delete Player
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDataRequestDecision(dr.id, "approve_deactivate", dr.instagram_username)}
+                                    className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] cursor-pointer"
+                                  >
+                                    Hide Only
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDataRequestDecision(dr.id, "reject", dr.instagram_username)}
+                                    className="px-2.5 py-1 rounded bg-white border border-[#C4DFC9] text-[#18372A] font-semibold text-[11px] cursor-pointer"
+                                  >
+                                    Reject
+                                  </button>
+                                </>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleDataRequestDecision(dr.id, "restore_active", dr.instagram_username)}
+                                className="px-2.5 py-1 rounded bg-[#16804A] hover:bg-[#12693C] text-white font-bold text-[11px] cursor-pointer"
+                              >
+                                Restore Active
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        {dr.notes && <p className="text-[11px] text-[#435149] italic">&ldquo;{dr.notes}&rdquo;</p>}
                       </div>
                     ))}
                   </div>

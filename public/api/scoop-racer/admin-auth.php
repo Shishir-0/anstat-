@@ -39,6 +39,13 @@ $data = srReadJsonBody(4096);
 $action = (string)($data['action'] ?? 'login');
 
 if ($action === 'logout') {
+    if (!empty($_SESSION['sr_staff_id'])) {
+        $csrfHeader = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+        $expectedCsrf = $_SESSION['sr_csrf_token'] ?? '';
+        if ($expectedCsrf === '' || !hash_equals($expectedCsrf, $csrfHeader)) {
+            srJsonError(403, 'Invalid CSRF security token.', 'invalid_csrf');
+        }
+    }
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $params = session_get_cookie_params();

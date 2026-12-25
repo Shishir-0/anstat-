@@ -20,7 +20,7 @@ $expectedToken = (string)($cfg['admin_setup_token'] ?? '');
 $providedToken = (string)($_SERVER['HTTP_X_SETUP_TOKEN'] ?? '');
 
 if (strlen($expectedToken) < 24 || !hash_equals($expectedToken, $providedToken)) {
-    srJsonError(403, 'Invalid or missing SCOOP_RACER_ADMIN_SETUP_TOKEN.', 'forbidden_setup');
+    srJsonError(403, 'Unauthorized setup request.', 'forbidden_setup');
 }
 
 $pdo = srDb();

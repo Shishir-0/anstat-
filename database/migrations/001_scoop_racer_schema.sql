@@ -1,14 +1,20 @@
 -- =============================================================================
--- ANSTAT x SCOOPFUL | SCOOP RACER Database Schema (MySQL / MariaDB 10.4+)
--- Hostinger Production Compatible (InnoDB + utf8mb4)
--- Migration: 001_scoop_racer_schema.sql
+-- ANSTAT x SCOOPFUL | SCOOP RACER — Production Database Schema
+-- Target Engine: Hostinger MySQL 8.0+ / MariaDB 10.4+ (InnoDB + utf8mb4)
+-- Import Target: Already selected database (e.g. u922874079_anstat_game) in phpMyAdmin
+-- Safe Re-Run Policy: CREATE TABLE IF NOT EXISTS & INSERT IGNORE (preserves data)
 -- =============================================================================
 
+SET NAMES utf8mb4;
+SET time_zone = '+00:00';
+
+-- 1. Schema migration tracking
 CREATE TABLE IF NOT EXISTS sr_schema_migrations (
   version VARCHAR(64) NOT NULL PRIMARY KEY,
   applied_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 2. Active competition configuration & rules metadata
 CREATE TABLE IF NOT EXISTS sr_campaign_config (
   id INT UNSIGNED NOT NULL PRIMARY KEY,
   campaign_name VARCHAR(120) NOT NULL,
@@ -23,6 +29,7 @@ CREATE TABLE IF NOT EXISTS sr_campaign_config (
   updated_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 3. Registered Instagram players & consent audit trail
 CREATE TABLE IF NOT EXISTS sr_players (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   instagram_username VARCHAR(64) NOT NULL,
@@ -42,6 +49,7 @@ CREATE TABLE IF NOT EXISTS sr_players (
   KEY idx_sr_players_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 4. Server-issued game sessions, seeds, input replays & verification state
 CREATE TABLE IF NOT EXISTS sr_game_runs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   public_run_id CHAR(36) NOT NULL,
@@ -70,6 +78,7 @@ CREATE TABLE IF NOT EXISTS sr_game_runs (
   CONSTRAINT fk_sr_runs_player FOREIGN KEY (player_id) REFERENCES sr_players(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 5. Persistent verified leaderboard scores (monthly + all-time + historical)
 CREATE TABLE IF NOT EXISTS sr_leaderboard_entries (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   player_id BIGINT UNSIGNED NOT NULL,
@@ -86,6 +95,7 @@ CREATE TABLE IF NOT EXISTS sr_leaderboard_entries (
   CONSTRAINT fk_sr_lb_run FOREIGN KEY (game_run_id) REFERENCES sr_game_runs(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 6. Staff winner verification, Instagram contact & Scoopful prize redemption
 CREATE TABLE IF NOT EXISTS sr_prize_redemptions (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   player_id BIGINT UNSIGNED NOT NULL,
@@ -104,6 +114,7 @@ CREATE TABLE IF NOT EXISTS sr_prize_redemptions (
   CONSTRAINT fk_sr_prize_entry FOREIGN KEY (leaderboard_entry_id) REFERENCES sr_leaderboard_entries(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 7. Security audit log for tampered tokens, speedhacks, score manipulation & failed logins
 CREATE TABLE IF NOT EXISTS sr_suspicious_logs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   player_id BIGINT UNSIGNED NULL DEFAULT NULL,
@@ -114,9 +125,11 @@ CREATE TABLE IF NOT EXISTS sr_suspicious_logs (
   details_json TEXT NULL,
   created_at DATETIME NOT NULL,
   KEY idx_sr_suspicious_created (created_at),
-  KEY idx_sr_suspicious_type (event_type)
+  KEY idx_sr_suspicious_type (event_type),
+  KEY idx_sr_suspicious_player (player_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 8. Staff console authentication accounts (password_hash stored via bcrypt/argon2id)
 CREATE TABLE IF NOT EXISTS sr_staff_users (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(64) NOT NULL,
@@ -129,6 +142,7 @@ CREATE TABLE IF NOT EXISTS sr_staff_users (
   UNIQUE KEY uq_sr_staff_username (username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 9. Self-service player privacy & data deletion request log
 CREATE TABLE IF NOT EXISTS sr_data_requests (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   player_id BIGINT UNSIGNED NULL DEFAULT NULL,
@@ -136,9 +150,11 @@ CREATE TABLE IF NOT EXISTS sr_data_requests (
   notes VARCHAR(500) NULL DEFAULT NULL,
   status ENUM('open', 'completed') NOT NULL DEFAULT 'open',
   requested_at DATETIME NOT NULL,
-  KEY idx_sr_dr_username (instagram_username, requested_at)
+  KEY idx_sr_dr_username (instagram_username, requested_at),
+  KEY idx_sr_dr_status (status, requested_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Initial default campaign rule configuration (no fake players or scores seeded)
 INSERT IGNORE INTO sr_campaign_config (
   id,
   campaign_name,
@@ -162,7 +178,8 @@ INSERT IGNORE INTO sr_campaign_config (
   'Complimentary Scoopful handcrafted ice cream reward pack for top verified monthly leaderboard finishers.',
   'Deliverable within active Scoopful Bengaluru service zones or redeemable at participating Scoopful Bengaluru outlets upon Instagram DM verification.',
   'sr-rules-2026-12',
-  NOW()
+  UTC_TIMESTAMP()
 );
 
-INSERT IGNORE INTO sr_schema_migrations (version, applied_at) VALUES ('001_scoop_racer_schema', NOW());
+INSERT IGNORE INTO sr_schema_migrations (version, applied_at)
+VALUES ('001_scoop_racer_schema', UTC_TIMESTAMP());

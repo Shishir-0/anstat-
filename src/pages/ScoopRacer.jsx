@@ -154,14 +154,12 @@ export default function ScoopRacer() {
           </div>
         </section>
 
-        {/* SECTION 2: GAME CANVAS */}
-        <section id="game-arena" className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-white">
-          <div className="max-w-5xl mx-auto">
-            <ScoopRacerCanvas
-              onScoreSubmitted={() => setLeaderboardRefresh((n) => n + 1)}
-              onScrollToLeaderboard={() => scrollToSection("leaderboard", "post_game_leaderboard")}
-            />
-          </div>
+        {/* SECTION 2: FULL-SCREEN GAME CANVAS */}
+        <section id="game-arena" className="w-full p-0 m-0 bg-[#18372A]">
+          <ScoopRacerCanvas
+            onScoreSubmitted={() => setLeaderboardRefresh((n) => n + 1)}
+            onScrollToLeaderboard={() => scrollToSection("leaderboard", "post_game_leaderboard")}
+          />
         </section>
 
         {/* SECTION 3: LIVE LEADERBOARD */}

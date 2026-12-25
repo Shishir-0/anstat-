@@ -81,7 +81,7 @@ if ($method === 'GET') {
     );
 
     $privacyReqStmt = $pdo->query(
-        'SELECT id, instagram_username, notes, status, requested_at
+        'SELECT id, player_id, instagram_username, notes, status, requested_at
          FROM sr_data_requests
          ORDER BY requested_at DESC
          LIMIT 25'
@@ -106,10 +106,11 @@ $data = srReadJsonBody(16384);
 $action = (string)($data['action'] ?? '');
 
 if ($action === 'update_redemption') {
-    $entryId = (int)($data['leaderboardEntryId'] ?? 0);
-    if ($entryId <= 0) {
+    $entryId = filter_var($data['leaderboardEntryId'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($entryId === false) {
         srJsonError(422, 'Valid leaderboardEntryId is required.', 'invalid_entry');
     }
+    $entryId = (int)$entryId;
 
     $entryStmt = $pdo->prepare('SELECT id, player_id, competition_period FROM sr_leaderboard_entries WHERE id = :id LIMIT 1');
     $entryStmt->execute([':id' => $entryId]);
@@ -202,6 +203,129 @@ if ($action === 'update_campaign') {
     ]);
 
     srJsonOk(['message' => 'Campaign configuration updated.', 'campaign' => srGetCampaignConfig($pdo)]);
+}
+
+if ($action === 'process_data_request') {
+    $admin = srRequireAdminAuth();
+    $requestId = filter_var($data['requestId'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $decision = (string)($data['decision'] ?? '');
+    if ($requestId === false || !in_array($decision, ['approve_hard_delete', 'approve_deactivate', 'restore_active', 'reject'], true)) {
+        srJsonError(422, 'Valid requestId and administrator decision are required.', 'invalid_request_decision');
+    }
+    $requestId = (int)$requestId;
+
+    $pdo->beginTransaction();
+    try {
+        $reqStmt = $pdo->prepare('SELECT id, player_id, instagram_username, notes, status FROM sr_data_requests WHERE id = :id LIMIT 1 FOR UPDATE');
+        $reqStmt->execute([':id' => $requestId]);
+        $reqRow = $reqStmt->fetch();
+        if (!$reqRow) {
+            $pdo->rollBack();
+            srJsonError(404, 'Data removal request not found.', 'request_not_found');
+        }
+
+        $targetPid = !empty($reqRow['player_id']) ? (int)$reqRow['player_id'] : null;
+        if ($targetPid === null) {
+            $lookup = $pdo->prepare('SELECT id FROM sr_players WHERE instagram_username = :u LIMIT 1 FOR UPDATE');
+            $lookup->execute([':u' => (string)$reqRow['instagram_username']]);
+            $foundId = $lookup->fetchColumn();
+            if ($foundId !== false) {
+                $targetPid = (int)$foundId;
+            }
+        }
+
+        $adminTag = '[admin:' . $admin['username'] . ':' . $decision . '] ';
+        $updatedNotes = substr($adminTag . (string)($reqRow['notes'] ?? ''), 0, 500);
+
+        if ($decision === 'approve_hard_delete' && $targetPid !== null) {
+            $delLb = $pdo->prepare('DELETE FROM sr_leaderboard_entries WHERE player_id = :pid');
+            $delLb->execute([':pid' => $targetPid]);
+            $delRuns = $pdo->prepare('DELETE FROM sr_game_runs WHERE player_id = :pid');
+            $delRuns->execute([':pid' => $targetPid]);
+            $delPlayer = $pdo->prepare('DELETE FROM sr_players WHERE id = :pid');
+            $delPlayer->execute([':pid' => $targetPid]);
+            $targetPid = null;
+        } elseif ($decision === 'approve_deactivate' && $targetPid !== null) {
+            $upd = $pdo->prepare(
+                'UPDATE sr_players
+                 SET status = \'deletion_requested\',
+                     deletion_requested_at = UTC_TIMESTAMP(),
+                     updated_at = UTC_TIMESTAMP()
+                 WHERE id = :pid'
+            );
+            $upd->execute([':pid' => $targetPid]);
+        } elseif ($decision === 'restore_active' && $targetPid !== null) {
+            $upd = $pdo->prepare(
+                'UPDATE sr_players
+                 SET status = \'active\',
+                     deletion_requested_at = NULL,
+                     updated_at = UTC_TIMESTAMP()
+                 WHERE id = :pid'
+            );
+            $upd->execute([':pid' => $targetPid]);
+        }
+
+        $doneStmt = $pdo->prepare(
+            'UPDATE sr_data_requests
+             SET player_id = :pid,
+                 status = \'completed\',
+                 notes = :notes
+             WHERE id = :id'
+        );
+        $doneStmt->execute([
+            ':pid' => $targetPid,
+            ':notes' => $updatedNotes,
+            ':id' => $requestId,
+        ]);
+
+        $pdo->commit();
+        srJsonOk(['message' => 'Data removal request processed by administrator.', 'decision' => $decision]);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('[ANSTAT Scoop Racer Admin Request Processing Error] ' . $e->getMessage());
+        srJsonError(500, 'Failed to process removal request.', 'request_processing_failed');
+    }
+}
+
+if ($action === 'admin_delete_player') {
+    $admin = srRequireAdminAuth();
+    $playerId = filter_var($data['playerId'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $normalized = srNormalizeInstagramUsername((string)($data['instagramUsername'] ?? ''));
+    if ($playerId === false || $normalized === null) {
+        srJsonError(422, 'Valid playerId and matching Instagram username are required.', 'invalid_player_target');
+    }
+    $playerId = (int)$playerId;
+
+    $pdo->beginTransaction();
+    try {
+        $pStmt = $pdo->prepare('SELECT id FROM sr_players WHERE id = :id AND instagram_username = :u LIMIT 1 FOR UPDATE');
+        $pStmt->execute([':id' => $playerId, ':u' => $normalized]);
+        if ($pStmt->fetchColumn() === false) {
+            $pdo->rollBack();
+            srJsonError(404, 'Matching player record not found.', 'player_not_found');
+        }
+
+        $pdo->prepare('DELETE FROM sr_leaderboard_entries WHERE player_id = :pid')->execute([':pid' => $playerId]);
+        $pdo->prepare('DELETE FROM sr_game_runs WHERE player_id = :pid')->execute([':pid' => $playerId]);
+        $pdo->prepare('DELETE FROM sr_players WHERE id = :pid')->execute([':pid' => $playerId]);
+
+        srLogSuspicious($pdo, null, null, 'admin_player_deleted', 'Administrator removed player record', [
+            'admin' => $admin['username'],
+            'deletedPlayerId' => $playerId,
+            'deletedHandle' => $normalized,
+        ]);
+
+        $pdo->commit();
+        srJsonOk(['message' => 'Player record and gameplay entries removed by administrator.', 'playerId' => $playerId]);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('[ANSTAT Scoop Racer Admin Delete Error] ' . $e->getMessage());
+        srJsonError(500, 'Could not delete player record.', 'admin_delete_failed');
+    }
 }
 
 srJsonError(400, 'Unsupported staff action.', 'invalid_action');

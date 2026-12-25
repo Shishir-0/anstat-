@@ -27,7 +27,11 @@ lerna-debug.log*
 *.sln
 *.sw?
 
-# Environment
+# Environment & Server DB Secrets
 .env
 .env.local
 .env.*.local
+.env.scoop-racer
+config.local.php
+scoop-racer-config.php
+scoop-racer.config.php

@@ -9,6 +9,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { preview } from 'vite';
 import {
   TICK_HZ,
   TOTAL_TICKS,
@@ -181,10 +182,77 @@ for (const bot of expectedRestrictedTrainers) {
 
 check(
   htaccessRaw.includes('api/scoop-racer/lib/') &&
+    htaccessRaw.includes('api/scoop-racer/migrations/') &&
+    htaccessRaw.includes('_bootstrap|config|config\\.local|database') &&
     htaccessRaw.includes('IS_NOINDEX') &&
     htaccessRaw.includes('scoop-racer(?:/admin)?'),
-  '.htaccess protects internal PHP helpers/migrations, sets X-Robots-Tag noindex on /api and /scoop-racer/admin, and rewrites SPA routes'
+  '.htaccess protects internal PHP helpers/config/database/migrations, sets X-Robots-Tag noindex on /api and /scoop-racer/admin, and rewrites SPA routes'
 );
+
+check(
+  fs.existsSync(path.join(distDir, 'api', 'scoop-racer', 'health.php')) &&
+    fs.existsSync(path.join(distDir, 'api', 'scoop-racer', 'config.php')) &&
+    fs.existsSync(path.join(distDir, 'api', 'scoop-racer', 'database.php')),
+  'dist/api/scoop-racer/ contains health.php and protected config.php + database.php'
+);
+
+const databasePhpRaw = fs.readFileSync(path.join(distDir, 'api', 'scoop-racer', 'database.php'), 'utf8');
+check(
+  databasePhpRaw.includes('new PDO(') &&
+    databasePhpRaw.includes('charset=utf8mb4') &&
+    databasePhpRaw.includes('PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION') &&
+    databasePhpRaw.includes('auth_failed_1045') &&
+    databasePhpRaw.includes('srClassifyPdoException') &&
+    databasePhpRaw.includes('information_schema.TABLES') &&
+    databasePhpRaw.includes('srCheckDatabaseHealth') &&
+    !databasePhpRaw.includes("?? 'localhost'"),
+  'database.php uses PDO with utf8mb4, exception error handling, SQLSTATE 1045 classification, no localhost fallback, and information_schema check'
+);
+
+const configPhpRaw = fs.readFileSync(path.join(distDir, 'api', 'scoop-racer', 'config.php'), 'utf8');
+check(
+  configPhpRaw.includes("'/home/u922874079/private/scoop-racer/scoop-racer.config.php'") &&
+    configPhpRaw.includes('srNormalizeConfigArray') &&
+    configPhpRaw.includes("'db_host'") &&
+    configPhpRaw.includes("'db_name'") &&
+    configPhpRaw.includes("'db_user'") &&
+    configPhpRaw.includes("'db_pass'") &&
+    configPhpRaw.includes('SCOOP_RACER_CONFIG_PATH') &&
+    configPhpRaw.includes('/config/scoop-racer.config.php'),
+  'config.php normalizes uppercase/lowercase keys into canonical internal format, resolves production private path, and supports overrides'
+);
+
+const healthPhpRaw = fs.readFileSync(path.join(distDir, 'api', 'scoop-racer', 'health.php'), 'utf8');
+check(
+  healthPhpRaw.includes("'api' => \$result['api']") &&
+    healthPhpRaw.includes("'database' => \$result['database']") &&
+    healthPhpRaw.includes("'schema' => \$result['schema']") &&
+    !healthPhpRaw.includes('timestamp'),
+  'health.php returns strictly API availability, database status, and schema compatibility'
+);
+
+const privacyPhpRaw = fs.readFileSync(path.join(distDir, 'api', 'scoop-racer', 'privacy-request.php'), 'utf8');
+check(
+  !privacyPhpRaw.includes('UPDATE sr_players') &&
+    !privacyPhpRaw.includes('DELETE FROM') &&
+    privacyPhpRaw.includes('INSERT INTO sr_data_requests'),
+  'privacy-request.php is strictly request-only (logs open request without mutating or deleting sr_players)'
+);
+
+const adminWinnersPhpRaw = fs.readFileSync(path.join(distDir, 'api', 'scoop-racer', 'admin-winners.php'), 'utf8');
+check(
+  adminWinnersPhpRaw.includes('srRequireAdminAuth()') &&
+    adminWinnersPhpRaw.includes('process_data_request') &&
+    adminWinnersPhpRaw.includes('admin_delete_player'),
+  'admin-winners.php strictly restricts player deletion and removal-request approval to authenticated admin role'
+);
+
+const assetFiles = fs.readdirSync(path.join(distDir, 'assets')).filter((f) => f.endsWith('.js'));
+const bundleLeakFound = assetFiles.some((f) => {
+  const txt = fs.readFileSync(path.join(distDir, 'assets', f), 'utf8');
+  return txt.includes('u922874079_anstat_game') || txt.includes('SCOOP_RACER_HMAC_SECRET') || txt.includes('DB_PASS');
+});
+check(!bundleLeakFound, 'Zero DB credentials, DB names, or PHP secrets present in built frontend JS bundles');
 
 // -----------------------------------------------------------------------------
 // 3. Stateful Backend Contract + Security & Headless Browser E2E Suite
@@ -280,6 +348,18 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders });
     res.end(JSON.stringify({ ok: status < 400, ...data }));
   };
+
+  if (req.method === 'GET' && url.pathname === '/api/scoop-racer/health.php') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(
+      JSON.stringify({
+        api: 'available',
+        database: 'connected',
+        schema: 'compatible',
+      })
+    );
+    return;
+  }
 
   if (req.method === 'POST' && url.pathname === '/api/scoop-racer/register.php') {
     const body = await readJson();
@@ -526,6 +606,25 @@ const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
 // Backend API Contract & Anti-Cheat Security Tests
 try {
+  // Health endpoint exposes strictly api/database/schema only (zero credentials or DB details)
+  const healthRes = await fetch(`${baseUrl}/api/scoop-racer/health.php`);
+  const healthText = await healthRes.text();
+  const healthJson = JSON.parse(healthText);
+  const healthKeys = Object.keys(healthJson).sort();
+  check(
+    healthRes.status === 200 &&
+      healthKeys.length === 3 &&
+      healthKeys[0] === 'api' &&
+      healthKeys[1] === 'database' &&
+      healthKeys[2] === 'schema' &&
+      healthJson.api === 'available' &&
+      healthJson.database === 'connected' &&
+      healthJson.schema === 'compatible' &&
+      !healthText.includes('password') &&
+      !healthText.includes('u922874079'),
+    'Health endpoint returns strictly api/database/schema without exposing credentials or DB internals'
+  );
+
   // SQL Injection / invalid username rejection
   const sqliRes = await fetch(`${baseUrl}/api/scoop-racer/register.php`, {
     method: 'POST',
@@ -579,9 +678,16 @@ try {
   check(lbJson.previousWinners?.[0]?.displayName === '@alp***r', 'Historical monthly champions preserved separately');
   check(!lbText.includes('early_bird') && !lbText.includes('alpha_racer'), 'Public leaderboard API never leaks unmasked Instagram usernames');
 
-  // Unauthorized admin check
+  // Unauthorized admin checks (both GET and destructive POST actions)
   const unauthAdmin = await fetch(`${baseUrl}/api/scoop-racer/admin-winners.php`);
-  check(unauthAdmin.status === 401, 'Unauthenticated access to staff winner API fails cleanly with HTTP 401');
+  check(unauthAdmin.status === 401, 'Unauthenticated GET access to staff winner API fails cleanly with HTTP 401');
+
+  const unauthDeletePost = await fetch(`${baseUrl}/api/scoop-racer/admin-winners.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'process_data_request', requestId: 1, decision: 'approve_hard_delete' }),
+  });
+  check(unauthDeletePost.status === 401, 'Unauthenticated POST deletion/approval to admin-winners.php fails cleanly with HTTP 401');
 
   // Headless Chromium Desktop + Mobile Verification
   const browser = await puppeteer.launch({
@@ -638,12 +744,36 @@ try {
       },
       { timeout: 6000 }
     );
+    const desktopPlayMetrics = await page.evaluate(() => {
+      const c = document.querySelector('canvas');
+      const r = c.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height), iw: window.innerWidth, ih: window.innerHeight, ov: document.body.style.overflow };
+    });
+    check(
+      desktopPlayMetrics.w === 1440 && desktopPlayMetrics.h === 900 && desktopPlayMetrics.ov === 'hidden',
+      `Desktop 1440x900 active gameplay fills 100% fullscreen viewport (${desktopPlayMetrics.w}x${desktopPlayMetrics.h})`
+    );
+    await page.setViewport({ width: 1280, height: 720 });
+    await new Promise((r) => setTimeout(r, 150));
+    const desktopResizeMetrics = await page.evaluate(() => {
+      const c = document.querySelector('canvas');
+      const r = c.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height) };
+    });
+    check(
+      desktopResizeMetrics.w === 1280 && desktopResizeMetrics.h === 720,
+      `Desktop resize dynamically updates active fullscreen canvas to 1280x720 (${desktopResizeMetrics.w}x${desktopResizeMetrics.h})`
+    );
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Space'); // Pause
     const pausedVisible = await page.evaluate(() => document.body.innerText.includes('Race Paused'));
     check(pausedVisible, 'Desktop Space pauses active 3D race cleanly');
     await page.keyboard.press('Space'); // Resume
+    const resumedVisible = await page.evaluate(
+      () => document.querySelector('[data-testid="scoop-racer-arena"]')?.getAttribute('data-phase') === 'playing'
+    );
+    check(resumedVisible, 'Desktop Space resumes active 3D race cleanly');
 
     // Mobile Touch Viewport & Real Pointer-Event Swipe Physics Verification
     await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
@@ -682,10 +812,21 @@ try {
       return {
         x: r.left + r.width / 2,
         y: r.top + r.height / 2,
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        bodyOverflow: document.body.style.overflow,
         touchAction: window.getComputedStyle(c).touchAction,
       };
     });
     check(canvasBox.touchAction === 'none', 'Active gameplay canvas sets touch-action: none');
+    check(
+      canvasBox.width === canvasBox.innerWidth &&
+        canvasBox.height === canvasBox.innerHeight &&
+        canvasBox.bodyOverflow === 'hidden',
+      `Active mobile gameplay (390x844) fills 100% fullscreen viewport with body scroll locked (${canvasBox.width}x${canvasBox.height})`
+    );
 
     // Helper: dispatch realistic PointerEvent swipe on canvas center
     async function dispatchCanvasSwipe(startX, startY, endX, endY) {
@@ -704,29 +845,120 @@ try {
         endX,
         endY
       );
-      await new Promise((r) => setTimeout(r, 180));
+      await new Promise((r) => setTimeout(r, 340));
     }
 
-    // Center lane starts at 1 -> Swipe Left moves to 0
+    async function readLaneTelemetry() {
+      return page.evaluate(() => {
+        const arena = document.querySelector('[data-testid="scoop-racer-arena"]');
+        const canvas = document.querySelector('canvas');
+        return {
+          lane: arena?.getAttribute('data-lane'),
+          worldX: Number(canvas?.getAttribute('data-lane-world-x') || '0'),
+          screenX: Number(canvas?.getAttribute('data-screen-x') || '0'),
+        };
+      });
+    }
+
+    // Center lane starts at 1 -> Swipe Left moves to 0 AND projects to LEFT half of screen (screenX < -0.15)
     await dispatchCanvasSwipe(canvasBox.x + 30, canvasBox.y, canvasBox.x - 60, canvasBox.y + 4);
-    const laneAfterLeft = await page.evaluate(() =>
-      document.querySelector('[data-testid="scoop-racer-arena"]')?.getAttribute('data-lane')
+    const leftTelemetry = await readLaneTelemetry();
+    check(
+      leftTelemetry.lane === '0' && leftTelemetry.screenX < -0.15,
+      `Swipe left steers car 1 -> 0 onto screen LEFT (lane=${leftTelemetry.lane}, screenX=${leftTelemetry.screenX})`
     );
-    check(laneAfterLeft === '0', `Left swipe steers car 1 -> 0 (observed: ${laneAfterLeft})`);
 
     // Second Left Swipe respects leftmost boundary (stays 0)
     await dispatchCanvasSwipe(canvasBox.x + 30, canvasBox.y, canvasBox.x - 60, canvasBox.y);
-    const laneClampedLeft = await page.evaluate(() =>
-      document.querySelector('[data-testid="scoop-racer-arena"]')?.getAttribute('data-lane')
-    );
-    check(laneClampedLeft === '0', `Car cannot move beyond leftmost lane 0 (observed: ${laneClampedLeft})`);
+    const clampedLeft = await readLaneTelemetry();
+    check(clampedLeft.lane === '0', `Swipe at leftmost lane 0 clamps cleanly (lane=${clampedLeft.lane})`);
 
     // Long single Right Swipe (+160px) moves strictly 1 lane (0 -> 1, not 0 -> 2!)
     await dispatchCanvasSwipe(canvasBox.x - 60, canvasBox.y, canvasBox.x + 100, canvasBox.y);
-    const laneAfterSingleRight = await page.evaluate(() =>
-      document.querySelector('[data-testid="scoop-racer-arena"]')?.getAttribute('data-lane')
+    const centerTelemetry = await readLaneTelemetry();
+    check(
+      centerTelemetry.lane === '1',
+      `Single wide right swipe moves strictly 1 lane 0 -> 1 (lane=${centerTelemetry.lane})`
     );
-    check(laneAfterSingleRight === '1', `Single wide right swipe moves strictly 1 lane 0 -> 1 (observed: ${laneAfterSingleRight})`);
+
+    // Swipe Right moves 1 -> 2 AND projects to RIGHT half of screen (screenX > 0.15)
+    await dispatchCanvasSwipe(canvasBox.x - 40, canvasBox.y, canvasBox.x + 60, canvasBox.y);
+    const rightTelemetry = await readLaneTelemetry();
+    check(
+      rightTelemetry.lane === '2' && rightTelemetry.screenX > 0.15,
+      `Swipe right steers car 1 -> 2 onto screen RIGHT (lane=${rightTelemetry.lane}, screenX=${rightTelemetry.screenX})`
+    );
+
+    // Swipe Right at rightmost lane 2 clamps cleanly
+    await dispatchCanvasSwipe(canvasBox.x - 40, canvasBox.y, canvasBox.x + 60, canvasBox.y);
+    const clampedRight = await readLaneTelemetry();
+    check(clampedRight.lane === '2', `Swipe at rightmost lane 2 clamps cleanly (lane=${clampedRight.lane})`);
+
+    // Click Left / Right on-screen buttons
+    await page.click('[data-testid="btn-steer-left"]');
+    await new Promise((r) => setTimeout(r, 220));
+    await page.click('[data-testid="btn-steer-left"]');
+    await new Promise((r) => setTimeout(r, 340));
+    const btnLeft = await readLaneTelemetry();
+    check(
+      btnLeft.lane === '0' && btnLeft.screenX < -0.15,
+      `Click Left control moves car to LEFT lane 0 (lane=${btnLeft.lane}, screenX=${btnLeft.screenX})`
+    );
+
+    await page.click('[data-testid="btn-steer-right"]');
+    await new Promise((r) => setTimeout(r, 220));
+    await page.click('[data-testid="btn-steer-right"]');
+    await new Promise((r) => setTimeout(r, 340));
+    const btnRight = await readLaneTelemetry();
+    check(
+      btnRight.lane === '2' && btnRight.screenX > 0.15,
+      `Click Right control moves car to RIGHT lane 2 (lane=${btnRight.lane}, screenX=${btnRight.screenX})`
+    );
+
+    // Keyboard A/D and ArrowLeft/ArrowRight verification
+    await page.keyboard.press('KeyA');
+    await new Promise((r) => setTimeout(r, 200));
+    await page.keyboard.press('ArrowLeft');
+    await new Promise((r) => setTimeout(r, 340));
+    const keysLeft = await readLaneTelemetry();
+    check(
+      keysLeft.lane === '0' && keysLeft.screenX < -0.15,
+      `Keys A & ArrowLeft move car to LEFT lane 0 (lane=${keysLeft.lane}, screenX=${keysLeft.screenX})`
+    );
+
+    await page.keyboard.press('KeyD');
+    await new Promise((r) => setTimeout(r, 200));
+    await page.keyboard.press('ArrowRight');
+    await new Promise((r) => setTimeout(r, 340));
+    const keysRight = await readLaneTelemetry();
+    check(
+      keysRight.lane === '2' && keysRight.screenX > 0.15,
+      `Keys D & ArrowRight move car to RIGHT lane 2 (lane=${keysRight.lane}, screenX=${keysRight.screenX})`
+    );
+
+    // Verify dynamic fullscreen canvas resizing across 320px, 375px & 430px mobile viewports
+    let dynamicResizeOk = true;
+    for (const rvp of [
+      { width: 320, height: 568, isMobile: true, hasTouch: true },
+      { width: 375, height: 812, isMobile: true, hasTouch: true },
+      { width: 430, height: 932, isMobile: true, hasTouch: true },
+    ]) {
+      await page.setViewport(rvp);
+      await new Promise((r) => setTimeout(r, 180));
+      const metrics = await page.evaluate(() => {
+        const c = document.querySelector('canvas');
+        if (!c) {
+          return { missing: true, href: location.href, htmlLen: document.body.innerHTML.length, text: document.body.innerText.slice(0, 120) };
+        }
+        const r = c.getBoundingClientRect();
+        return { w: Math.round(r.width), h: Math.round(r.height), iw: window.innerWidth, ih: window.innerHeight };
+      });
+      if (metrics.missing || metrics.w !== metrics.iw || metrics.h !== metrics.ih) {
+        dynamicResizeOk = false;
+        console.error(`    ❌ Fullscreen mismatch at ${rvp.width}x${rvp.height}:`, metrics, 'errors:', consoleErrors, pageErrors);
+      }
+    }
+    check(dynamicResizeOk, 'Active 3D canvas dynamically fills fullscreen viewport across 320px, 375px & 430px mobile viewports');
 
     // Multi-Viewport Sweep across all 9 required screen sizes (320px .. 1440px)
     const targetViewports = [
@@ -816,6 +1048,44 @@ try {
   }
 } finally {
   server.close();
+}
+
+// -----------------------------------------------------------------------------
+// 4. Local Vite Preview PHP Guard Verification (No Raw PHP Source Served)
+// -----------------------------------------------------------------------------
+console.log('\n[4/4] Verifying Local Vite Preview PHP Guard...');
+const originalProxyTarget = process.env.VITE_DEV_API_PROXY_TARGET;
+delete process.env.VITE_DEV_API_PROXY_TARGET;
+const previewServer = await preview({
+  root: rootDir,
+  preview: { port: 4179, host: '127.0.0.1', open: false },
+});
+try {
+  const addr = previewServer.httpServer.address();
+  const port = typeof addr === 'object' && addr ? addr.port : 4179;
+  for (const phpEndpoint of ['/api/scoop-racer/health.php', '/api/scoop-racer/database.php', '/api/scoop-racer/register.php', '/api/enquiry.php']) {
+    const res = await fetch(`http://127.0.0.1:${port}${phpEndpoint}`);
+    const bodyText = await res.text();
+    let parsed = null;
+    try {
+      parsed = JSON.parse(bodyText);
+    } catch {
+      parsed = null;
+    }
+    check(
+      res.status === 503 &&
+        (res.headers.get('content-type') || '').includes('application/json') &&
+        parsed?.ok === false &&
+        parsed?.code === 'php_runtime_required' &&
+        !bodyText.includes('<?php'),
+      `Vite preview blocks raw PHP execution for ${phpEndpoint} (503 php_runtime_required JSON)`
+    );
+  }
+} finally {
+  previewServer.httpServer.close();
+  if (originalProxyTarget !== undefined) {
+    process.env.VITE_DEV_API_PROXY_TARGET = originalProxyTarget;
+  }
 }
 
 console.log(`\n============================================================================`);

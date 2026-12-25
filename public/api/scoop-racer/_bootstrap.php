@@ -10,6 +10,9 @@ if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === '_bootstrap.php') {
     exit;
 }
 
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/database.php';
+
 function srJsonHeaders(int $status = 200): void
 {
     http_response_code($status);
@@ -39,127 +42,86 @@ function srJsonOk(array $payload = [], int $status = 200): void
     exit;
 }
 
-function srHandleCors(): void
+function srIsLocalRuntime(): bool
 {
-    $allowedOriginPatterns = [
-        '/^https:\/\/(?:www\.)?anstat\.co\.in$/i',
-        '/^http:\/\/localhost(?::\d+)?$/i',
-        '/^https:\/\/localhost(?::\d+)?$/i',
-        '/^http:\/\/127\.0\.0\.1(?::\d+)?$/i',
-        '/^https:\/\/127\.0\.0\.1(?::\d+)?$/i',
-    ];
+    $serverName = strtolower((string)($_SERVER['SERVER_NAME'] ?? $_SERVER['HTTP_HOST'] ?? ''));
+    $hostOnly = explode(':', $serverName)[0];
+    return in_array($hostOnly, ['localhost', '127.0.0.1'], true);
+}
 
-    $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
-    if ($origin !== null && $origin !== '') {
-        $allowed = false;
-        foreach ($allowedOriginPatterns as $pattern) {
+function srIsTrustedOrigin(string $origin): bool
+{
+    $prodPatterns = [
+        '/^https:\/\/(?:www\.)?anstat\.co\.in$/i',
+    ];
+    foreach ($prodPatterns as $pattern) {
+        if (preg_match($pattern, $origin)) {
+            return true;
+        }
+    }
+    if (srIsLocalRuntime()) {
+        $localPatterns = [
+            '/^https?:\/\/localhost(?::\d+)?$/i',
+            '/^https?:\/\/127\.0\.0\.1(?::\d+)?$/i',
+        ];
+        foreach ($localPatterns as $pattern) {
             if (preg_match($pattern, $origin)) {
-                $allowed = true;
-                header("Access-Control-Allow-Origin: {$origin}");
-                header('Access-Control-Allow-Credentials: true');
-                header('Vary: Origin');
-                break;
+                return true;
             }
         }
-        if (!$allowed) {
+    }
+    return false;
+}
+
+function srHandleCors(): void
+{
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
+    if ($origin !== null && $origin !== '') {
+        if (!srIsTrustedOrigin($origin)) {
             srJsonError(403, 'Untrusted request origin.', 'forbidden_origin');
         }
+        header("Access-Control-Allow-Origin: {$origin}");
+        header('Access-Control-Allow-Credentials: true');
+        header('Vary: Origin');
     }
 
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
         header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
         header('Access-Control-Allow-Headers: Content-Type, Accept, X-CSRF-Token');
+        header('Access-Control-Max-Age: 86400');
         http_response_code(204);
         exit;
+    }
+
+    // Strict browser-origin enforcement on state-changing POST requests
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        $secFetchSite = strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+        if ($secFetchSite === 'cross-site') {
+            srJsonError(403, 'Cross-site state-changing requests are not permitted.', 'csrf_origin_blocked');
+        }
+        if ($origin !== null && $origin !== '' && !srIsTrustedOrigin($origin)) {
+            srJsonError(403, 'Untrusted request origin.', 'forbidden_origin');
+        }
     }
 }
 
 function srLoadConfig(): array
 {
-    static $cached = null;
-    if ($cached !== null) {
-        return $cached;
-    }
+    return srResolveConfig();
+}
 
-    $localConfig = [];
-    $candidateFiles = [
-        dirname(__DIR__, 3) . '/scoop-racer.config.php',
-        __DIR__ . '/config.local.php',
-    ];
-    foreach ($candidateFiles as $file) {
-        if (is_file($file)) {
-            $loaded = require $file;
-            if (is_array($loaded)) {
-                $localConfig = array_merge($localConfig, $loaded);
-            }
-        }
-    }
-
-    $envOrConfig = static function (string $key, string $default = '') use ($localConfig): string {
-        if (isset($localConfig[$key]) && $localConfig[$key] !== '') {
-            return (string)$localConfig[$key];
-        }
-        $val = getenv($key);
-        if ($val !== false && $val !== '') {
-            return (string)$val;
-        }
-        if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
-            return (string)$_ENV[$key];
-        }
-        if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') {
-            return (string)$_SERVER[$key];
-        }
-        return $default;
-    };
-
-    $cached = [
-        'db_host' => $envOrConfig('DB_HOST', 'localhost'),
-        'db_port' => $envOrConfig('DB_PORT', '3306'),
-        'db_name' => $envOrConfig('DB_NAME', ''),
-        'db_user' => $envOrConfig('DB_USER', ''),
-        'db_pass' => $envOrConfig('DB_PASS', ''),
-        'hmac_secret' => $envOrConfig('SCOOP_RACER_HMAC_SECRET', ''),
-        'admin_setup_token' => $envOrConfig('SCOOP_RACER_ADMIN_SETUP_TOKEN', ''),
-    ];
-
-    return $cached;
+function srConnectDatabaseOrNull(): ?PDO
+{
+    return srGetPdoConnectionOrNull();
 }
 
 function srDb(): PDO
 {
-    static $pdo = null;
-    if ($pdo !== null) {
-        return $pdo;
+    $pdo = srConnectDatabaseOrNull();
+    if ($pdo === null) {
+        srJsonError(503, 'Competition database service is temporarily unavailable.', 'db_unavailable');
     }
-
-    $cfg = srLoadConfig();
-    if ($cfg['db_name'] === '' || $cfg['db_user'] === '') {
-        srJsonError(
-            503,
-            'Database service is not configured yet. Set DB_NAME, DB_USER, DB_PASS, DB_HOST in Hostinger environment or scoop-racer.config.php.',
-            'db_not_configured'
-        );
-    }
-
-    $dsn = sprintf(
-        'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
-        $cfg['db_host'],
-        $cfg['db_port'],
-        $cfg['db_name']
-    );
-
-    try {
-        $pdo = new PDO($dsn, $cfg['db_user'], $cfg['db_pass'], [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
-        $pdo->exec("SET time_zone = '+00:00'");
-        return $pdo;
-    } catch (Throwable $e) {
-        error_log('[ANSTAT Scoop Racer DB Error] ' . $e->getMessage());
-        srJsonError(503, 'Unable to connect to competition database right now.', 'db_unavailable');
-    }
+    return $pdo;
 }
 
 function srGetHmacSecret(): string
@@ -326,7 +288,9 @@ function srStartAdminSession(): void
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') === '443');
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['SERVER_PORT'] ?? '') === '443')
+        || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https');
     session_name('anstat_sr_staff');
     session_set_cookie_params([
         'lifetime' => 14400,
@@ -358,6 +322,15 @@ function srRequireStaffAuth(): array
         'fullName' => (string)($_SESSION['sr_staff_fullname'] ?? 'Staff'),
         'role' => (string)($_SESSION['sr_staff_role'] ?? 'staff'),
     ];
+}
+
+function srRequireAdminAuth(): array
+{
+    $staff = srRequireStaffAuth();
+    if (($staff['role'] ?? '') !== 'admin') {
+        srJsonError(403, 'Administrator authorization required for this action.', 'forbidden_admin_only');
+    }
+    return $staff;
 }
 
 function srGetCampaignConfig(PDO $pdo): array

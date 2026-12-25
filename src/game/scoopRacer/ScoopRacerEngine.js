@@ -18,7 +18,10 @@ import {
   getStepMicroUnits,
 } from "./simulation";
 
-const LANE_X = [-3.2, 0, 3.2];
+// Camera is at z = -9.8..-11 looking toward +Z (+Y up).
+// In Three.js world space when looking along +Z, +X is SCREEN LEFT and -X is SCREEN RIGHT.
+// Therefore lane 0 (Left) -> +3.2, lane 1 (Center) -> 0, lane 2 (Right) -> -3.2.
+const LANE_X = [3.2, 0, -3.2];
 const ROAD_WIDTH = 10.8;
 
 export function isWebGLAvailable() {
@@ -72,6 +75,12 @@ export class ScoopRacerEngine {
 
     this.resizeHandler = () => this.handleResize();
     window.addEventListener("resize", this.resizeHandler);
+    window.addEventListener("orientationchange", this.resizeHandler);
+    document.addEventListener("fullscreenchange", this.resizeHandler);
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.canvas);
+    }
 
     // Render idle attract frame cleanly on initial mount
     this.renderSingleAttractFrame();
@@ -589,6 +598,14 @@ export class ScoopRacerEngine {
     }
   }
 
+  abortRound() {
+    this.isRunning = false;
+    this.isPaused = false;
+    this.inputQueue = [];
+    this.soundEngine?.stopEngine();
+    this.soundEngine?.stopMusic();
+  }
+
   clearDynamicEntities() {
     for (const mesh of this.meshMap.values()) {
       this.scene.remove(mesh);
@@ -602,6 +619,13 @@ export class ScoopRacerEngine {
 
     const remainingTicks = Math.max(0, TOTAL_TICKS - this.simState.tick);
     const timeRemaining = Math.ceil(remainingTicks / TICK_HZ);
+
+    if (this.canvas && this.camera) {
+      const projected = new THREE.Vector3(this.carVisualX, 0.5, 0).project(this.camera);
+      this.canvas.dataset.laneIndex = String(this.simState.lane);
+      this.canvas.dataset.laneWorldX = String(LANE_X[this.simState.lane]);
+      this.canvas.dataset.screenX = projected.x.toFixed(4);
+    }
 
     this.onHudUpdate?.({
       score: this.simState.score,
@@ -801,13 +825,13 @@ export class ScoopRacerEngine {
 
   handleResize() {
     if (this.disposed || !this.canvas || !this.renderer) return;
-    const width = this.canvas.clientWidth || 960;
-    const height = this.canvas.clientHeight || 540;
+    const width = this.canvas.clientWidth || window.innerWidth || 960;
+    const height = this.canvas.clientHeight || window.innerHeight || 540;
     if (width <= 0 || height <= 0) return;
     const aspect = width / height;
     const isPortrait = aspect < 1;
     this.camera.aspect = aspect;
-    // Widen FOV slightly on narrow portrait phones so all 3 lanes stay clear
+    // Widen FOV slightly on narrow portrait phones so all 3 lanes stay crisp and never clipped
     this.camera.fov = isPortrait ? 65 : 52;
     this.cameraBaseY = isPortrait ? 6.8 : 6.2;
     this.cameraBaseZ = isPortrait ? -11.0 : -9.8;
@@ -821,6 +845,9 @@ export class ScoopRacerEngine {
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener("resize", this.resizeHandler);
+    window.removeEventListener("orientationchange", this.resizeHandler);
+    document.removeEventListener("fullscreenchange", this.resizeHandler);
+    this.resizeObserver?.disconnect();
     this.clearDynamicEntities();
 
     this.scene.traverse((obj) => {

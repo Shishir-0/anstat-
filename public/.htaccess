@@ -26,7 +26,7 @@ AddDefaultCharset UTF-8
   </IfModule>
 </FilesMatch>
 
-<FilesMatch "^(_bootstrap|config\.local|scoop-racer\.config)\.php$">
+<FilesMatch "^(_bootstrap|config|config\.local|database|scoop-racer\.config|scoop-racer-config)\.php$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
