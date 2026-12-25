@@ -178,19 +178,39 @@ Disallow: /admin/
 Disallow: /scoop-racer/admin
 Disallow: /_temp/
 
-# ------------------------------------------------------------------------------
-# 3. AI Model Training & Bulk Dataset Crawlers (RESTRICTED / DISALLOWED)
-# Does not affect Search rankings or AI Search citation visibility
-# ------------------------------------------------------------------------------
-User-agent: Google-Extended
-Disallow: /
-
 User-agent: GPTBot
-Disallow: /
+Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
 
 User-agent: ClaudeBot
-Disallow: /
+Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
 
+User-agent: Google-Extended
+Allow: /
+Allow: /assets/
+Allow: /api/mcp
+Disallow: /api/
+Disallow: /admin/
+Disallow: /scoop-racer/admin
+Disallow: /_temp/
+Disallow: /database/
+
+# ------------------------------------------------------------------------------
+# 3. Bulk Dataset Crawlers (RESTRICTED / DISALLOWED)
+# ------------------------------------------------------------------------------
 User-agent: anthropic-ai
 Disallow: /
 

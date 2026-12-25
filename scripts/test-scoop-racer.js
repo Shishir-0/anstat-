@@ -144,6 +144,9 @@ const expectedAllowedBots = [
   'PerplexityBot',
   'Perplexity-User',
   'Meta-ExternalFetcher',
+  'GPTBot',
+  'ClaudeBot',
+  'Google-Extended',
 ];
 for (const bot of expectedAllowedBots) {
   const g = rGroups.get(bot);
@@ -161,9 +164,6 @@ for (const bot of expectedAllowedBots) {
 }
 
 const expectedRestrictedTrainers = [
-  'Google-Extended',
-  'GPTBot',
-  'ClaudeBot',
   'anthropic-ai',
   'Applebot-Extended',
   'Meta-ExternalAgent',

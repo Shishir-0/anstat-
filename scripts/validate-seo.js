@@ -46,7 +46,7 @@ if (fs.existsSync(robotsPath)) {
   assert(robotsContent.includes('User-agent: ChatGPT-User'), 'Explicitly allows ChatGPT-User (user-initiated retrieval)');
   assert(robotsContent.includes('User-agent: PerplexityBot'), 'Explicitly allows PerplexityBot (Perplexity citations)');
   assert(robotsContent.includes('User-agent: Claude-User') && robotsContent.includes('User-agent: Claude-SearchBot'), 'Explicitly allows Claude-User & Claude-SearchBot');
-  assert(robotsContent.includes('User-agent: Google-Extended') && robotsContent.includes('User-agent: GPTBot') && robotsContent.includes('User-agent: CCBot'), 'Explicitly defines training crawlers with restricted/disallowed permissions');
+  assert(robotsContent.includes('User-agent: Google-Extended') && robotsContent.includes('User-agent: GPTBot') && robotsContent.includes('User-agent: ClaudeBot') && robotsContent.includes('User-agent: CCBot'), 'Explicitly defines policies for Google-Extended, GPTBot, ClaudeBot, and CCBot');
   assert(robotsContent.includes('Allow: /api/mcp'), 'Explicitly permits MCP endpoint /api/mcp');
   assert(robotsContent.includes('Disallow: /scoop-racer/admin'), 'Explicitly restricts staff admin console from crawling');
   const namedDisallowMatches = robotsContent.match(/Disallow:\s*\/scoop-racer\/admin/g) || [];
