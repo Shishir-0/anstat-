@@ -17,6 +17,12 @@ import {
   stepSimulationTick,
   replaySimulation,
 } from '../src/game/scoopRacer/simulation.js';
+import {
+  CAMPAIGN_TIMEZONE,
+  DEFAULT_CAMPAIGN_END_ISO,
+  parseIstDateTimeMs,
+  resolveCampaignDeadlineInfo,
+} from '../src/utils/scoopRacerCampaign.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -87,6 +93,45 @@ for (let s = 1; s <= 100; s++) {
 }
 check(tripleObstacleRowsFound === 0, 'Zero impossible 3-lane obstacle walls across 100 full simulated seeds');
 check(TOTAL_TICKS / TICK_HZ === 60, 'Fixed competition round duration locked to 60 seconds');
+
+// Asia/Kolkata campaign cutoff boundary verification (1s before vs exact cutoff vs 1s after)
+const expectedEndMs = Date.parse('2026-12-27T23:59:00+05:30');
+check(
+  CAMPAIGN_TIMEZONE === 'Asia/Kolkata' &&
+    DEFAULT_CAMPAIGN_END_ISO === '2026-12-27T23:59:00+05:30' &&
+    parseIstDateTimeMs('2026-12-27 23:59:00') === expectedEndMs,
+  'Campaign deadline parses explicitly as 2026-12-27T23:59:00+05:30 (Asia/Kolkata)'
+);
+const sampleCampaignMeta = {
+  campaignStatus: 'active',
+  endDateIso: '2026-12-27T23:59:00+05:30',
+  endDateFormatted: '27 Dec 2026, 11:59 PM IST',
+  timezone: 'Asia/Kolkata',
+};
+const beforeCutoff = resolveCampaignDeadlineInfo(sampleCampaignMeta, expectedEndMs - 1000);
+const atCutoff = resolveCampaignDeadlineInfo(sampleCampaignMeta, expectedEndMs);
+const afterCutoff = resolveCampaignDeadlineInfo(sampleCampaignMeta, expectedEndMs + 1000);
+check(
+  beforeCutoff.isEnded === false &&
+    beforeCutoff.isReadOnly === false &&
+    beforeCutoff.effectiveStatus === 'active' &&
+    beforeCutoff.secondsRemaining === 1,
+  '1s before cutoff (23:58:59 IST) keeps registration/gameplay active with 1s remaining'
+);
+check(
+  atCutoff.isEnded === true &&
+    atCutoff.isReadOnly === true &&
+    atCutoff.effectiveStatus === 'ended' &&
+    atCutoff.secondsRemaining === 0,
+  'Exact cutoff (23:59:00 IST) automatically closes campaign and locks read-only'
+);
+check(
+  afterCutoff.isEnded === true &&
+    afterCutoff.isReadOnly === true &&
+    afterCutoff.effectiveStatus === 'ended' &&
+    afterCutoff.secondsRemaining === 0,
+  'After cutoff (23:59:01 IST) stays ended and read-only'
+);
 
 // -----------------------------------------------------------------------------
 // 2. robots.txt & .htaccess Crawler Policy Verification (RFC 9309)
@@ -243,8 +288,39 @@ const adminWinnersPhpRaw = fs.readFileSync(path.join(distDir, 'api', 'scoop-race
 check(
   adminWinnersPhpRaw.includes('srRequireAdminAuth()') &&
     adminWinnersPhpRaw.includes('process_data_request') &&
-    adminWinnersPhpRaw.includes('admin_delete_player'),
-  'admin-winners.php strictly restricts player deletion and removal-request approval to authenticated admin role'
+    adminWinnersPhpRaw.includes('admin_delete_player') &&
+    adminWinnersPhpRaw.includes('effective_status') &&
+    adminWinnersPhpRaw.includes('has_ended'),
+  'admin-winners.php strictly restricts player deletion/removal to authenticated admin role and exposes Asia/Kolkata status metadata'
+);
+
+const bootstrapPhpRaw = fs.readFileSync(path.join(distDir, 'api', 'scoop-racer', '_bootstrap.php'), 'utf8');
+check(
+  bootstrapPhpRaw.includes("SR_CAMPAIGN_TIMEZONE = 'Asia/Kolkata'") &&
+    bootstrapPhpRaw.includes("'end_date' => '2026-12-27 23:59:00'") &&
+    bootstrapPhpRaw.includes('function srEvaluateCampaignState(') &&
+    bootstrapPhpRaw.includes('new DateTimeZone(SR_CAMPAIGN_TIMEZONE)'),
+  '_bootstrap.php evaluates campaign cutoff explicitly in Asia/Kolkata with 2026-12-27 23:59:00 default'
+);
+
+const registerPhpRaw = fs.readFileSync(path.join(distDir, 'api', 'scoop-racer', 'register.php'), 'utf8');
+const submitPhpRaw = fs.readFileSync(path.join(distDir, 'api', 'scoop-racer', 'submit.php'), 'utf8');
+const leaderboardPhpRaw = fs.readFileSync(path.join(distDir, 'api', 'scoop-racer', 'leaderboard.php'), 'utf8');
+check(
+  registerPhpRaw.includes('srEvaluateCampaignState($campaign)') &&
+    registerPhpRaw.includes("'campaign_ended'") &&
+    registerPhpRaw.includes('srJsonError') &&
+    submitPhpRaw.includes('srEvaluateCampaignState(') &&
+    submitPhpRaw.includes("'campaign_ended'") &&
+    submitPhpRaw.includes('403'),
+  'register.php and submit.php enforce server-side campaign cutoff (HTTP 403 campaign_ended)'
+);
+check(
+  leaderboardPhpRaw.includes('srEvaluateCampaignState(') &&
+    leaderboardPhpRaw.includes("'hasEnded'") &&
+    leaderboardPhpRaw.includes("'isReadOnly'") &&
+    leaderboardPhpRaw.includes("'endDateIso'"),
+  'leaderboard.php exposes Asia/Kolkata campaign metadata while keeping standings readable after closure'
 );
 
 const assetFiles = fs.readdirSync(path.join(distDir, 'assets')).filter((f) => f.endsWith('.js'));
@@ -261,6 +337,7 @@ console.log('\n[3/4] Running Stateful API Security + Desktop & Mobile Chromium E
 
 const hmacSecret = crypto.randomBytes(32).toString('hex');
 const db = {
+  campaignEnded: false,
   players: new Map(), // username -> { id, instagramUsername, publicDisplay, optIn, status, createdAt }
   runs: new Map(), // runId -> record
   leaderboard: [
@@ -364,6 +441,16 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/api/scoop-racer/register.php') {
     const body = await readJson();
     if (!body) return sendJson(400, { error: 'Invalid JSON' });
+    if (db.campaignEnded) {
+      return sendJson(403, {
+        error: 'The Scoop Racer campaign ended on 27 Dec 2026 at 11:59 PM IST. New registrations and runs are closed; the leaderboard remains open in read-only mode.',
+        code: 'campaign_ended',
+        hasEnded: true,
+        campaignStatus: 'ended',
+        timezone: 'Asia/Kolkata',
+        endDateIso: '2026-12-27T23:59:00+05:30',
+      });
+    }
     const norm = normalizeHandle(body.instagramUsername);
     if (!norm) return sendJson(422, { error: 'Invalid Instagram handle' });
     if (!body.contactConsent) return sendJson(422, { error: 'Consent required' });
@@ -425,6 +512,16 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/api/scoop-racer/submit.php') {
     const body = await readJson();
     if (!body || !body.runId || !body.runToken) return sendJson(422, { error: 'Missing fields' });
+    if (db.campaignEnded) {
+      return sendJson(403, {
+        error: 'The Scoop Racer campaign has ended. Score submissions are closed and the leaderboard is now read-only.',
+        code: 'campaign_ended',
+        hasEnded: true,
+        campaignStatus: 'ended',
+        timezone: 'Asia/Kolkata',
+        endDateIso: '2026-12-27T23:59:00+05:30',
+      });
+    }
     const run = db.runs.get(body.runId);
     if (!run || run.runToken !== body.runToken) {
       db.suspicious.push({ id: db.suspicious.length + 1, event_type: 'invalid_token', reason: 'Invalid token' });
@@ -516,8 +613,19 @@ const server = http.createServer(async (req, res) => {
       stats: {
         totalRegisteredPlayers: db.players.size + 3,
         totalVerifiedRuns: db.leaderboard.length,
-        timeRemainingSeconds: 432000,
+        timeRemainingSeconds: db.campaignEnded ? 0 : 432000,
         lastUpdated: new Date().toISOString(),
+      },
+      campaign: {
+        campaignName: 'ANSTAT x SCOOPFUL — SCOOP RACER',
+        campaignStatus: db.campaignEnded ? 'ended' : 'active',
+        hasEnded: db.campaignEnded,
+        isReadOnly: db.campaignEnded,
+        timezone: 'Asia/Kolkata',
+        endDateIso: '2026-12-27T23:59:00+05:30',
+        endDateFormatted: '27 Dec 2026, 11:59 PM IST',
+        endTimestamp: Math.floor(Date.parse('2026-12-27T23:59:00+05:30') / 1000),
+        serverNowIso: new Date().toISOString(),
       },
     });
   }
@@ -577,8 +685,13 @@ const server = http.createServer(async (req, res) => {
       winners,
       campaign: {
         campaign_status: 'active',
+        effective_status: db.campaignEnded ? 'ended' : 'active',
+        has_ended: db.campaignEnded,
+        timezone: 'Asia/Kolkata',
         attempt_limit: 15,
-        end_date: '2027-03-31 23:59:59',
+        end_date: '2026-12-27 23:59:00',
+        end_date_iso: '2026-12-27T23:59:00+05:30',
+        end_date_formatted: '27 Dec 2026, 11:59 PM IST',
         prize_description: 'Scoopful Ice Cream Pack',
         delivery_eligibility: 'Bengaluru zones',
       },
@@ -1040,6 +1153,77 @@ try {
     await page.waitForFunction(() => document.body.innerText.includes('@early_bird'), { timeout: 5000 });
     const staffSawFullHandle = await page.evaluate(() => document.body.innerText.includes('@early_bird'));
     check(staffSawFullHandle, 'Authenticated staff admin views full Instagram handle (@early_bird) & consent audit');
+
+    // Cutoff boundary closure verification (Post-deadline read-only mode)
+    db.campaignEnded = true;
+
+    const regAfterRes = await fetch(`${baseUrl}/api/scoop-racer/register.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        instagramUsername: 'post_deadline_user',
+        contactConsent: true,
+        consentVersion: 'v1.0',
+      }),
+    });
+    const regAfterData = await regAfterRes.json();
+    check(
+      regAfterRes.status === 403 && regAfterData?.code === 'campaign_ended',
+      'Server rejects new registration after 27 Dec 2026 11:59 PM IST cutoff with HTTP 403 campaign_ended'
+    );
+
+    const submitAfterRes = await fetch(`${baseUrl}/api/scoop-racer/submit.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        runId: 'post-cutoff-run',
+        runToken: 'post-cutoff-token',
+        submittedScore: 100,
+        inputEvents: [],
+      }),
+    });
+    const submitAfterData = await submitAfterRes.json();
+    check(
+      submitAfterRes.status === 403 && submitAfterData?.code === 'campaign_ended',
+      'Server rejects score submission after cutoff with HTTP 403 campaign_ended'
+    );
+
+    const lbAfterRes = await fetch(`${baseUrl}/api/scoop-racer/leaderboard.php`);
+    const lbAfterData = await lbAfterRes.json();
+    check(
+      lbAfterRes.status === 200 &&
+        lbAfterData?.campaign?.hasEnded === true &&
+        lbAfterData?.campaign?.isReadOnly === true &&
+        lbAfterData?.campaign?.campaignStatus === 'ended' &&
+        Array.isArray(lbAfterData?.monthly) &&
+        lbAfterData.monthly.length > 0 &&
+        Array.isArray(lbAfterData?.allTime) &&
+        lbAfterData.allTime.length > 0,
+      'Leaderboard remains publicly accessible in read-only mode (200) preserving all existing scores after cutoff'
+    );
+
+    // Reload admin dashboard after cutoff -> must show "Ended" badge
+    await page.reload({ waitUntil: 'networkidle2' });
+    await page.waitForSelector('[data-testid="admin-campaign-status"]', { timeout: 5000 });
+    const adminEndedText = await page.evaluate(
+      () => document.querySelector('[data-testid="admin-campaign-status"]')?.textContent?.trim() || ''
+    );
+    check(adminEndedText === 'Ended', `Admin dashboard displays event status as "Ended" after deadline (got: ${adminEndedText})`);
+
+    // Public /scoop-racer after cutoff -> displays ended card + read-only banner + existing scores
+    await page.goto(`${baseUrl}/scoop-racer`, { waitUntil: 'networkidle2' });
+    await page.waitForSelector('[data-testid="campaign-ended-card"]', { timeout: 5000 });
+    await page.waitForSelector('[data-testid="leaderboard-ended-banner"]', { timeout: 5000 });
+    const publicReadOnlyOk = await page.evaluate(() => {
+      const card = Boolean(document.querySelector('[data-testid="campaign-ended-card"]'));
+      const banner = Boolean(document.querySelector('[data-testid="leaderboard-ended-banner"]'));
+      const scoresVisible = document.body.innerText.includes('@ear***d');
+      return card && banner && scoresVisible;
+    });
+    check(
+      publicReadOnlyOk,
+      'Public /scoop-racer displays event-ended state, read-only leaderboard banner, and preserves verified scores after cutoff'
+    );
 
     check(consoleErrors.length === 0, `Zero browser console errors (found: ${consoleErrors.join('; ')})`);
     check(pageErrors.length === 0, `Zero uncaught page errors (found: ${pageErrors.join('; ')})`);

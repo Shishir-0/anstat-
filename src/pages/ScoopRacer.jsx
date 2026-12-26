@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
@@ -6,9 +6,16 @@ import Breadcrumbs from "../components/Breadcrumbs";
 import ScoopRacerCanvas from "../components/scoopRacer/ScoopRacerCanvas";
 import LeaderboardSection from "../components/scoopRacer/LeaderboardSection";
 import { trackScoopRacerEvent } from "../utils/analytics";
+import { resolveCampaignDeadlineInfo } from "../utils/scoopRacerCampaign";
 
 export default function ScoopRacer() {
   const [leaderboardRefresh, setLeaderboardRefresh] = useState(0);
+  const [campaignMeta, setCampaignMeta] = useState(null);
+  const deadlineInfo = resolveCampaignDeadlineInfo(campaignMeta);
+
+  const handleCampaignLoaded = useCallback((nextCampaign) => {
+    if (nextCampaign) setCampaignMeta(nextCampaign);
+  }, []);
 
   const scrollToSection = (id, eventName) => {
     trackScoopRacerEvent(eventName);
@@ -129,10 +136,15 @@ export default function ScoopRacer() {
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
                 <button
                   type="button"
-                  onClick={() => scrollToSection("game-arena", "hero_play_now")}
+                  onClick={() =>
+                    scrollToSection(
+                      deadlineInfo.isEnded ? "leaderboard" : "game-arena",
+                      deadlineInfo.isEnded ? "hero_view_leaderboard" : "hero_play_now"
+                    )
+                  }
                   className="btn-primary w-full sm:w-auto text-base py-3.5 px-8 shadow-md cursor-pointer"
                 >
-                  <span>PLAY NOW</span>
+                  <span>{deadlineInfo.isEnded ? "VIEW FINAL STANDINGS" : "PLAY NOW"}</span>
                   <svg className="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                     <path
                       fillRule="evenodd"
@@ -157,13 +169,17 @@ export default function ScoopRacer() {
         {/* SECTION 2: FULL-SCREEN GAME CANVAS */}
         <section id="game-arena" className="w-full p-0 m-0 bg-[#18372A]">
           <ScoopRacerCanvas
+            campaignInfo={campaignMeta}
             onScoreSubmitted={() => setLeaderboardRefresh((n) => n + 1)}
             onScrollToLeaderboard={() => scrollToSection("leaderboard", "post_game_leaderboard")}
           />
         </section>
 
         {/* SECTION 3: LIVE LEADERBOARD */}
-        <LeaderboardSection refreshSignal={leaderboardRefresh} />
+        <LeaderboardSection
+          refreshSignal={leaderboardRefresh}
+          onCampaignLoaded={handleCampaignLoaded}
+        />
 
         {/* SECTION 4: HOW TO WIN */}
         <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-white">

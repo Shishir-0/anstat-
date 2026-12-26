@@ -39,6 +39,21 @@ if (time() > (int)($claims['exp'] ?? 0)) {
 }
 
 $pdo = srDb();
+$campaign = srGetCampaignConfig($pdo);
+$campaignState = srEvaluateCampaignState($campaign);
+
+if ($campaignState['hasEnded']) {
+    srJsonError(
+        403,
+        'The Scoop Racer campaign ended on ' . $campaignState['endDateFormatted'] . '. Score submissions are now closed; the leaderboard remains available in read-only mode.',
+        'campaign_ended'
+    );
+}
+
+if (!$campaignState['isActive']) {
+    srJsonError(403, 'The Scoop Racer competition is currently paused or closed.', 'campaign_inactive');
+}
+
 $tokenHash = hash('sha256', $runToken);
 
 try {

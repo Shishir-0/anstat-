@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { scoopRacerApiUrl, parseScoopRacerResponse } from "../../utils/scoopRacerApi";
+import { resolveCampaignDeadlineInfo } from "../../utils/scoopRacerCampaign";
 
 function formatCountdown(seconds) {
   if (!seconds || seconds <= 0) return "Ended";
@@ -18,13 +19,14 @@ function getRankStyle(rank, isPrevious) {
   return "bg-[#F4F7F4] text-[#435149] border-[#E1E9E2]";
 }
 
-export default function LeaderboardSection({ refreshSignal = 0 }) {
+export default function LeaderboardSection({ refreshSignal = 0, onCampaignLoaded }) {
   const [scope, setScope] = useState("monthly"); // 'monthly' | 'all_time' | 'previous'
   const [selectedPeriod, setSelectedPeriod] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [apiUnavailable, setApiUnavailable] = useState(false);
   const [data, setData] = useState(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Player data removal request drawer (request-only; admin verification required for deletion)
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
@@ -48,6 +50,9 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
         throw new Error(json.error || "Failed to load leaderboard");
       }
       setData(json);
+      if (json.campaign) {
+        onCampaignLoaded?.(json.campaign);
+      }
       if (!selectedPeriod && json.competitionPeriod) {
         setSelectedPeriod(json.competitionPeriod);
       }
@@ -57,12 +62,16 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
     } finally {
       setLoading(false);
     }
-  }, [selectedPeriod, page]);
+  }, [selectedPeriod, page, onCampaignLoaded]);
 
   useEffect(() => {
     fetchLeaderboard();
     const timer = window.setInterval(fetchLeaderboard, 45000);
-    return () => window.clearInterval(timer);
+    const clock = window.setInterval(() => setNowMs(Date.now()), 15000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearInterval(clock);
+    };
   }, [fetchLeaderboard, refreshSignal]);
 
   const handlePrivacySubmit = async (e) => {
@@ -97,12 +106,35 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
       ? data?.allTime || []
       : data?.previousWinners || [];
 
+  const deadlineInfo = resolveCampaignDeadlineInfo(data?.campaign, nowMs);
+  const effectiveTimeLeft = deadlineInfo.isEnded
+    ? 0
+    : typeof data?.stats?.timeRemainingSeconds === "number"
+    ? Math.min(data.stats.timeRemainingSeconds, deadlineInfo.secondsRemaining)
+    : deadlineInfo.secondsRemaining;
+
   return (
     <section
       id="leaderboard"
       className="py-12 sm:py-20 px-4 sm:px-6 lg:px-8 bg-[#F4F7F4]/70 border-y border-[#E1E9E2]"
     >
       <div className="max-w-7xl mx-auto">
+        {deadlineInfo.isEnded && (
+          <div
+            data-testid="leaderboard-ended-banner"
+            className="mb-6 bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+          >
+            <div>
+              <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider bg-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full mb-1">
+                Event Ended · Read-Only Leaderboard
+              </span>
+              <p className="text-xs sm:text-sm font-semibold">
+                The Scoop Racer campaign closed on {deadlineInfo.endFormatted}. New game runs and score submissions are disabled; final verified standings remain preserved below.
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 mb-8 sm:mb-10">
           <div>
             <div className="badge-emerald mb-3">Hostinger Verified Rankings</div>
@@ -158,12 +190,16 @@ export default function LeaderboardSection({ refreshSignal = 0 }) {
 
           <div className="bg-white border border-[#E1E9E2] rounded-2xl p-4 sm:p-5">
             <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#68766E] block mb-1">
-              Time Left ({data?.competitionPeriod || "This Month"})
+              {deadlineInfo.isEnded ? "Campaign Status" : `Time Left (${data?.competitionPeriod || "Current"})`}
             </span>
             <div className="text-xl sm:text-2xl font-extrabold text-[#18372A] tabular-nums">
-              {formatCountdown(data?.stats?.timeRemainingSeconds)}
+              {deadlineInfo.isEnded ? "Ended" : formatCountdown(effectiveTimeLeft)}
             </div>
-            <div className="text-xs text-[#68766E]">Monthly reset cycle</div>
+            <div className="text-xs text-[#68766E]">
+              {deadlineInfo.isEnded
+                ? `Closed ${deadlineInfo.endFormatted}`
+                : `Closes ${deadlineInfo.endFormatted}`}
+            </div>
           </div>
 
           <div className="bg-white border border-[#E1E9E2] rounded-2xl p-4 sm:p-5">

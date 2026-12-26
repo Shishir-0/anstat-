@@ -7,6 +7,7 @@ import {
 import { ScoopRacerSoundEngine } from "../../game/scoopRacer/soundEngine";
 import { trackScoopRacerEvent } from "../../utils/analytics";
 import { scoopRacerApiUrl, parseScoopRacerResponse } from "../../utils/scoopRacerApi";
+import { resolveCampaignDeadlineInfo } from "../../utils/scoopRacerCampaign";
 
 const INSTAGRAM_REGEX = /^[a-z0-9._]{2,30}$/;
 const SWIPE_THRESHOLD_PX = 34;
@@ -21,7 +22,7 @@ function normalizeInstagramHandle(raw) {
   return cleaned;
 }
 
-export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboard }) {
+export default function ScoopRacerCanvas({ campaignInfo = null, onScoreSubmitted, onScrollToLeaderboard }) {
   const arenaRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
@@ -30,8 +31,9 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
   const gestureRef = useRef(null);
   const swipeTimerRef = useRef(null);
 
-  // Game UI states: loading | webgl_unsupported | welcome | registration | countdown | playing | paused | final_score
+  // Game UI states: loading | webgl_unsupported | campaign_ended | welcome | registration | countdown | playing | paused | final_score
   const [phase, setPhase] = useState("loading");
+  const [campaignClosedState, setCampaignClosedState] = useState(null);
   const [countdownVal, setCountdownVal] = useState(3);
   const [swipeFeedback, setSwipeFeedback] = useState(null); // 'left' | 'right' | null
   const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
@@ -100,6 +102,9 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
         if (!res.ok || !payload.ok) {
           setSubmitState("rejected");
           setVerifyMessage(payload.error || "Score verification rejected.");
+          if (payload.code === "campaign_ended") {
+            setCampaignClosedState(resolveCampaignDeadlineInfo({ ...(campaignInfo || {}), hasEnded: true }));
+          }
           return;
         }
 
@@ -157,7 +162,13 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
           onRoundEnd: handleRoundEnd,
         });
         engineRef.current = engineInstance;
-        setPhase("welcome");
+        const deadlineCheck = resolveCampaignDeadlineInfo(campaignInfo);
+        if (deadlineCheck.isEnded) {
+          setCampaignClosedState(deadlineCheck);
+          setPhase("campaign_ended");
+        } else {
+          setPhase("welcome");
+        }
       } catch {
         if (!cancelled) setPhase("webgl_unsupported");
       }
@@ -168,7 +179,25 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
       engineInstance?.dispose();
       soundInstance.dispose();
     };
-  }, [handleRoundEnd]);
+  }, [handleRoundEnd, campaignInfo]);
+
+  // Automatically close entry / idle welcome screens when Asia/Kolkata deadline passes
+  useEffect(() => {
+    const checkDeadline = () => {
+      const info = resolveCampaignDeadlineInfo(campaignInfo);
+      if (info.isEnded) {
+        setCampaignClosedState(info);
+        if (phase === "welcome" || phase === "registration") {
+          setPhase("campaign_ended");
+        }
+      } else if (campaignClosedState && !campaignClosedState.isEnded) {
+        setCampaignClosedState(null);
+      }
+    };
+    checkDeadline();
+    const timer = window.setInterval(checkDeadline, 10000);
+    return () => window.clearInterval(timer);
+  }, [campaignInfo, phase, campaignClosedState]);
 
   // Countdown sequence before active gameplay starts
   useEffect(() => {
@@ -385,6 +414,10 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
         const { payload: data } = await parseScoopRacerResponse(res);
         if (!res.ok || !data.ok) {
           setRegError(data.error || "Could not register player session.");
+          if (data.code === "campaign_ended") {
+            setCampaignClosedState(resolveCampaignDeadlineInfo({ ...(campaignInfo || {}), hasEnded: true }));
+            setPhase("campaign_ended");
+          }
           setIsRegistering(false);
           return;
         }
@@ -662,6 +695,37 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
           </div>
         )}
 
+        {/* STATE: CAMPAIGN ENDED (READ-ONLY LEADERBOARD) */}
+        {phase === "campaign_ended" && (
+          <div className="absolute inset-0 bg-[#18372A]/86 backdrop-blur-xs flex items-center justify-center p-4 sm:p-8 overflow-y-auto">
+            <div
+              data-testid="campaign-ended-card"
+              className="bg-white border border-[#C4DFC9] rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-8 text-center shadow-xl my-auto"
+            >
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider mb-3">
+                Event Ended · Read-Only Mode
+              </span>
+              <h3 className="text-xl sm:text-3xl font-extrabold text-[#18372A] tracking-tight mb-2">
+                Scoop Racer Entries Closed
+              </h3>
+              <p className="text-xs sm:text-sm text-[#435149] mb-5 leading-relaxed">
+                This Scoop Racer campaign closed on{" "}
+                <strong className="text-[#18372A]">
+                  {campaignClosedState?.endFormatted || "27 December 2026, 11:59 PM IST"}
+                </strong>
+                . New runs and score submissions are closed; all verified player scores and rankings remain preserved below.
+              </p>
+              <button
+                type="button"
+                onClick={onScrollToLeaderboard}
+                className="btn-primary w-full py-3.5 text-sm sm:text-base cursor-pointer"
+              >
+                View Final Leaderboard Standings ↓
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* STATE: WELCOME SCREEN */}
         {phase === "welcome" && (
           <div className="absolute inset-0 bg-[#18372A]/82 backdrop-blur-xs flex items-center justify-center p-3 sm:p-8 overflow-y-auto">
@@ -918,19 +982,23 @@ export default function ScoopRacerCanvas({ onScoreSubmitted, onScrollToLeaderboa
 
               <div className="flex flex-col gap-2">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => startFreshSessionWithSavedPlayer()}
-                    className="btn-primary w-full py-3 text-sm cursor-pointer"
-                  >
-                    Play Again
-                  </button>
+                  {!campaignClosedState?.isEnded && !resolveCampaignDeadlineInfo(campaignInfo).isEnded && (
+                    <button
+                      type="button"
+                      onClick={() => startFreshSessionWithSavedPlayer()}
+                      className="btn-primary w-full py-3 text-sm cursor-pointer"
+                    >
+                      Play Again
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={onScrollToLeaderboard}
-                    className="btn-secondary w-full py-3 text-sm cursor-pointer"
+                    className={`btn-secondary w-full py-3 text-sm cursor-pointer ${
+                      campaignClosedState?.isEnded || resolveCampaignDeadlineInfo(campaignInfo).isEnded ? "sm:col-span-2" : ""
+                    }`}
                   >
-                    View Leaderboard
+                    View Final Leaderboard
                   </button>
                 </div>
 

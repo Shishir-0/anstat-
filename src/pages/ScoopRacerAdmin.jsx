@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import { scoopRacerApiUrl, parseScoopRacerResponse } from "../utils/scoopRacerApi";
+import { resolveCampaignDeadlineInfo } from "../utils/scoopRacerCampaign";
 
 export default function ScoopRacerAdmin() {
   const [checkingSession, setCheckingSession] = useState(true);
@@ -391,67 +392,95 @@ export default function ScoopRacerAdmin() {
 
             {/* Campaign Settings & Suspicious / Privacy Queues */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {campaign && (
-                <form
-                  onSubmit={handleCampaignSave}
-                  className="bg-white border border-[#E1E9E2] rounded-3xl p-6 space-y-4 shadow-xs"
-                >
-                  <h2 className="text-base font-extrabold text-[#18372A]">Campaign Configuration</h2>
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <label className="font-bold block mb-1">Status</label>
-                      <select
-                        value={campaign.campaign_status}
-                        onChange={(e) => setCampaign({ ...campaign, campaign_status: e.target.value })}
-                        className="w-full border border-[#E1E9E2] rounded-lg px-2.5 py-2"
+              {campaign && (() => {
+                const adminDeadline = resolveCampaignDeadlineInfo(campaign);
+                const statusBadgeLabel =
+                  adminDeadline.effectiveStatus === "ended"
+                    ? "Ended"
+                    : adminDeadline.effectiveStatus === "paused"
+                    ? "Paused"
+                    : "Active";
+                const statusBadgeClasses =
+                  adminDeadline.effectiveStatus === "ended"
+                    ? "bg-amber-100 text-amber-900 border-amber-300"
+                    : adminDeadline.effectiveStatus === "paused"
+                    ? "bg-slate-100 text-slate-800 border-slate-300"
+                    : "bg-[#E8F3EB] text-[#16804A] border-[#C4DFC9]";
+                return (
+                  <form
+                    onSubmit={handleCampaignSave}
+                    className="bg-white border border-[#E1E9E2] rounded-3xl p-6 space-y-4 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-base font-extrabold text-[#18372A]">Campaign Configuration</h2>
+                      <span
+                        data-testid="admin-campaign-status"
+                        className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-extrabold uppercase ${statusBadgeClasses}`}
                       >
-                        <option value="active">active</option>
-                        <option value="paused">paused</option>
-                        <option value="ended">ended</option>
-                      </select>
+                        {statusBadgeLabel}
+                      </span>
                     </div>
-                    <div>
-                      <label className="font-bold block mb-1">Daily Run Limit</label>
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <label className="font-bold block mb-1">Configured Status</label>
+                        <select
+                          value={campaign.campaign_status}
+                          onChange={(e) => setCampaign({ ...campaign, campaign_status: e.target.value })}
+                          className="w-full border border-[#E1E9E2] rounded-lg px-2.5 py-2"
+                        >
+                          <option value="active">active</option>
+                          <option value="paused">paused</option>
+                          <option value="ended">ended</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="font-bold block mb-1">Daily Run Limit</label>
+                        <input
+                          type="number"
+                          value={campaign.attempt_limit}
+                          onChange={(e) => setCampaign({ ...campaign, attempt_limit: Number(e.target.value) })}
+                          className="w-full border border-[#E1E9E2] rounded-lg px-2.5 py-2"
+                        />
+                      </div>
+                    </div>
+                    <div className="text-xs">
+                      <label className="font-bold block mb-1">
+                        End Date (Asia/Kolkata IST YYYY-MM-DD HH:MM:SS)
+                      </label>
                       <input
-                        type="number"
-                        value={campaign.attempt_limit}
-                        onChange={(e) => setCampaign({ ...campaign, attempt_limit: Number(e.target.value) })}
+                        type="text"
+                        value={campaign.end_date}
+                        onChange={(e) => setCampaign({ ...campaign, end_date: e.target.value })}
+                        className="w-full border border-[#E1E9E2] rounded-lg px-2.5 py-2"
+                      />
+                      <p className="text-[11px] text-[#68766E] mt-1">
+                        Cutoff ({adminDeadline.timezone}): <code className="text-[#18372A]">{adminDeadline.endIso}</code>
+                      </p>
+                    </div>
+                    <div className="text-xs">
+                      <label className="font-bold block mb-1">Prize Description</label>
+                      <textarea
+                        rows={2}
+                        value={campaign.prize_description}
+                        onChange={(e) => setCampaign({ ...campaign, prize_description: e.target.value })}
                         className="w-full border border-[#E1E9E2] rounded-lg px-2.5 py-2"
                       />
                     </div>
-                  </div>
-                  <div className="text-xs">
-                    <label className="font-bold block mb-1">End Date (UTC YYYY-MM-DD HH:MM:SS)</label>
-                    <input
-                      type="text"
-                      value={campaign.end_date}
-                      onChange={(e) => setCampaign({ ...campaign, end_date: e.target.value })}
-                      className="w-full border border-[#E1E9E2] rounded-lg px-2.5 py-2"
-                    />
-                  </div>
-                  <div className="text-xs">
-                    <label className="font-bold block mb-1">Prize Description</label>
-                    <textarea
-                      rows={2}
-                      value={campaign.prize_description}
-                      onChange={(e) => setCampaign({ ...campaign, prize_description: e.target.value })}
-                      className="w-full border border-[#E1E9E2] rounded-lg px-2.5 py-2"
-                    />
-                  </div>
-                  <div className="text-xs">
-                    <label className="font-bold block mb-1">Delivery Eligibility</label>
-                    <textarea
-                      rows={2}
-                      value={campaign.delivery_eligibility}
-                      onChange={(e) => setCampaign({ ...campaign, delivery_eligibility: e.target.value })}
-                      className="w-full border border-[#E1E9E2] rounded-lg px-2.5 py-2"
-                    />
-                  </div>
-                  <button type="submit" className="btn-primary py-2.5 px-5 text-xs cursor-pointer">
-                    Update Campaign Settings
-                  </button>
-                </form>
-              )}
+                    <div className="text-xs">
+                      <label className="font-bold block mb-1">Delivery Eligibility</label>
+                      <textarea
+                        rows={2}
+                        value={campaign.delivery_eligibility}
+                        onChange={(e) => setCampaign({ ...campaign, delivery_eligibility: e.target.value })}
+                        className="w-full border border-[#E1E9E2] rounded-lg px-2.5 py-2"
+                      />
+                    </div>
+                    <button type="submit" className="btn-primary py-2.5 px-5 text-xs cursor-pointer">
+                      Update Campaign Settings
+                    </button>
+                  </form>
+                );
+              })()}
 
               <div className="bg-white border border-[#E1E9E2] rounded-3xl p-6 shadow-xs space-y-5">
                 <div>

@@ -20,7 +20,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 srEnforceRateLimit('sr_leaderboard', 120, 60);
 
 $nowUtc = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-$currentPeriod = $nowUtc->format('Y-m');
+$nowIst = new DateTimeImmutable('now', new DateTimeZone(SR_CAMPAIGN_TIMEZONE));
+$currentPeriod = $nowIst->format('Y-m');
 
 $requestedPeriod = trim((string)($_GET['period'] ?? $currentPeriod));
 if (!preg_match('/^\d{4}-\d{2}$/', $requestedPeriod)) {
@@ -33,11 +34,8 @@ $offset = ($page - 1) * $limit;
 
 $pdo = srDb();
 $campaign = srGetCampaignConfig($pdo);
-
-// Compute seconds remaining in the requested/current monthly cycle
-$monthEnd = new DateTimeImmutable($requestedPeriod . '-01 00:00:00', new DateTimeZone('UTC'));
-$monthEnd = $monthEnd->modify('last day of this month')->setTime(23, 59, 59);
-$timeRemainingSec = max(0, $monthEnd->getTimestamp() - $nowUtc->getTimestamp());
+$campaignState = srEvaluateCampaignState($campaign, $nowIst);
+$timeRemainingSec = $requestedPeriod === $currentPeriod ? $campaignState['secondsRemaining'] : 0;
 
 // Monthly ranked leaderboard (best verified score per active player in period)
 $monthlySql = 'SELECT e.id AS entry_id, e.score, e.ice_creams_collected, e.competition_period, e.created_at,
@@ -180,9 +178,18 @@ srJsonOk([
     ],
     'campaign' => [
         'campaignName' => (string)$campaign['campaign_name'],
-        'startDate' => (string)$campaign['start_date'],
-        'endDate' => (string)$campaign['end_date'],
-        'campaignStatus' => (string)$campaign['campaign_status'],
+        'startDate' => $campaignState['startDate'],
+        'endDate' => $campaignState['endDate'],
+        'startDateIso' => $campaignState['startDateIso'],
+        'endDateIso' => $campaignState['endDateIso'],
+        'endDateFormatted' => $campaignState['endDateFormatted'],
+        'endTimestamp' => $campaignState['endTimestamp'],
+        'timezone' => $campaignState['timezone'],
+        'campaignStatus' => $campaignState['effectiveStatus'],
+        'configuredStatus' => $campaignState['configuredStatus'],
+        'hasEnded' => $campaignState['hasEnded'],
+        'isReadOnly' => $campaignState['isReadOnly'],
+        'serverNowIso' => $campaignState['serverNowIso'],
         'roundDurationSeconds' => (int)$campaign['round_duration_seconds'],
         'prizeDescription' => (string)$campaign['prize_description'],
         'deliveryEligibility' => (string)$campaign['delivery_eligibility'],

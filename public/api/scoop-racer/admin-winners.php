@@ -87,12 +87,21 @@ if ($method === 'GET') {
          LIMIT 25'
     );
 
+    $campaign = srGetCampaignConfig($pdo);
+    $campaignState = srEvaluateCampaignState($campaign);
+    $campaign['effective_status'] = $campaignState['effectiveStatus'];
+    $campaign['has_ended'] = $campaignState['hasEnded'];
+    $campaign['timezone'] = $campaignState['timezone'];
+    $campaign['end_date_iso'] = $campaignState['endDateIso'];
+    $campaign['end_date_formatted'] = $campaignState['endDateFormatted'];
+    $campaign['server_now_iso'] = $campaignState['serverNowIso'];
+
     srJsonOk([
         'staff' => $staff,
         'period' => $period,
         'availablePeriods' => $periods,
         'winners' => $winners,
-        'campaign' => srGetCampaignConfig($pdo),
+        'campaign' => $campaign,
         'suspiciousLogs' => $suspiciousStmt->fetchAll(),
         'dataRequests' => $privacyReqStmt->fetchAll(),
     ]);
@@ -180,8 +189,9 @@ if ($action === 'update_campaign') {
     $deliveryEligibility = substr(trim((string)($data['deliveryEligibility'] ?? '')), 0, 1500);
     $endDate = trim((string)($data['endDate'] ?? ''));
 
-    if ($prizeDesc === '' || $deliveryEligibility === '' || !preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $endDate)) {
-        srJsonError(422, 'Provide valid prize description, delivery eligibility, and endDate (YYYY-MM-DD HH:MM:SS).', 'invalid_campaign_input');
+    $parsedEnd = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $endDate, new DateTimeZone(SR_CAMPAIGN_TIMEZONE));
+    if ($prizeDesc === '' || $deliveryEligibility === '' || !$parsedEnd || $parsedEnd->format('Y-m-d H:i:s') !== $endDate) {
+        srJsonError(422, 'Provide valid prize description, delivery eligibility, and endDate in Asia/Kolkata (YYYY-MM-DD HH:MM:SS).', 'invalid_campaign_input');
     }
 
     $upd = $pdo->prepare(
@@ -202,7 +212,16 @@ if ($action === 'update_campaign') {
         ':endd' => $endDate,
     ]);
 
-    srJsonOk(['message' => 'Campaign configuration updated.', 'campaign' => srGetCampaignConfig($pdo)]);
+    $updatedCampaign = srGetCampaignConfig($pdo);
+    $updatedState = srEvaluateCampaignState($updatedCampaign);
+    $updatedCampaign['effective_status'] = $updatedState['effectiveStatus'];
+    $updatedCampaign['has_ended'] = $updatedState['hasEnded'];
+    $updatedCampaign['timezone'] = $updatedState['timezone'];
+    $updatedCampaign['end_date_iso'] = $updatedState['endDateIso'];
+    $updatedCampaign['end_date_formatted'] = $updatedState['endDateFormatted'];
+    $updatedCampaign['server_now_iso'] = $updatedState['serverNowIso'];
+
+    srJsonOk(['message' => 'Campaign configuration updated.', 'campaign' => $updatedCampaign]);
 }
 
 if ($action === 'process_data_request') {

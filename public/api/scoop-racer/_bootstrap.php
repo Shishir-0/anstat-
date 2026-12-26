@@ -333,6 +333,8 @@ function srRequireAdminAuth(): array
     return $staff;
 }
 
+const SR_CAMPAIGN_TIMEZONE = 'Asia/Kolkata';
+
 function srGetCampaignConfig(PDO $pdo): array
 {
     $stmt = $pdo->query('SELECT * FROM sr_campaign_config WHERE id = 1 LIMIT 1');
@@ -341,7 +343,7 @@ function srGetCampaignConfig(PDO $pdo): array
         return [
             'campaign_name' => 'ANSTAT x SCOOPFUL | Scoop Racer',
             'start_date' => '2026-12-01 00:00:00',
-            'end_date' => '2027-03-31 23:59:59',
+            'end_date' => '2026-12-27 23:59:00',
             'campaign_status' => 'active',
             'attempt_limit' => 15,
             'round_duration_seconds' => 60,
@@ -351,4 +353,53 @@ function srGetCampaignConfig(PDO $pdo): array
         ];
     }
     return $row;
+}
+
+/**
+ * Evaluate campaign active/ended status using explicit Asia/Kolkata (IST) timezone.
+ * Never depends on PHP or MySQL default timezone.
+ */
+function srEvaluateCampaignState(array $campaign, ?DateTimeImmutable $nowOverride = null): array
+{
+    $tz = new DateTimeZone(SR_CAMPAIGN_TIMEZONE);
+    $now = $nowOverride ? $nowOverride->setTimezone($tz) : new DateTimeImmutable('now', $tz);
+
+    $startDt = new DateTimeImmutable((string)($campaign['start_date'] ?? '2026-12-01 00:00:00'), $tz);
+    $endDt = new DateTimeImmutable((string)($campaign['end_date'] ?? '2026-12-27 23:59:00'), $tz);
+
+    $rawStatus = strtolower(trim((string)($campaign['campaign_status'] ?? 'active')));
+    $hasEndedByTime = $now >= $endDt;
+    $notStartedYet = $now < $startDt;
+
+    if ($rawStatus === 'ended' || $hasEndedByTime) {
+        $effectiveStatus = 'ended';
+    } elseif ($rawStatus === 'paused') {
+        $effectiveStatus = 'paused';
+    } elseif ($notStartedYet) {
+        $effectiveStatus = 'scheduled';
+    } else {
+        $effectiveStatus = 'active';
+    }
+
+    $secondsRemaining = $effectiveStatus === 'active'
+        ? max(0, $endDt->getTimestamp() - $now->getTimestamp())
+        : 0;
+
+    return [
+        'timezone' => SR_CAMPAIGN_TIMEZONE,
+        'configuredStatus' => $rawStatus,
+        'effectiveStatus' => $effectiveStatus,
+        'isActive' => $effectiveStatus === 'active',
+        'hasEnded' => $effectiveStatus === 'ended',
+        'endedByDeadline' => $hasEndedByTime,
+        'isReadOnly' => $effectiveStatus === 'ended',
+        'startDate' => $startDt->format('Y-m-d H:i:s'),
+        'endDate' => $endDt->format('Y-m-d H:i:s'),
+        'startDateIso' => $startDt->format('c'),
+        'endDateIso' => $endDt->format('c'),
+        'endDateFormatted' => $endDt->format('j F Y, g:i A') . ' IST',
+        'endTimestamp' => $endDt->getTimestamp(),
+        'serverNowIso' => $now->format('c'),
+        'secondsRemaining' => $secondsRemaining,
+    ];
 }

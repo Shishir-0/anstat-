@@ -51,19 +51,21 @@ $consentText = 'I agree that ANSTAT and Scoopful may contact me through Instagra
 
 $pdo = srDb();
 $campaign = srGetCampaignConfig($pdo);
+$campaignState = srEvaluateCampaignState($campaign);
 
-if (($campaign['campaign_status'] ?? 'active') !== 'active') {
-    srJsonError(403, 'This Scoop Racer campaign is currently paused or ended.', 'campaign_inactive');
+if ($campaignState['hasEnded']) {
+    srJsonError(
+        403,
+        'The Scoop Racer campaign ended on ' . $campaignState['endDateFormatted'] . '. New registrations and game runs are closed; the leaderboard remains open in read-only mode.',
+        'campaign_ended'
+    );
 }
 
-$nowUtc = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-$startDt = new DateTimeImmutable((string)$campaign['start_date'], new DateTimeZone('UTC'));
-$endDt = new DateTimeImmutable((string)$campaign['end_date'], new DateTimeZone('UTC'));
-if ($nowUtc < $startDt || $nowUtc > $endDt) {
-    srJsonError(403, 'The Scoop Racer competition window is currently closed.', 'outside_campaign_window');
+if (!$campaignState['isActive']) {
+    srJsonError(403, 'The Scoop Racer competition window is currently closed or paused.', 'outside_campaign_window');
 }
 
-$period = $nowUtc->format('Y-m');
+$period = (new DateTimeImmutable('now', new DateTimeZone(SR_CAMPAIGN_TIMEZONE)))->format('Y-m');
 $attemptLimit = max(1, (int)($campaign['attempt_limit'] ?? 15));
 $roundDurationSec = max(30, (int)($campaign['round_duration_seconds'] ?? SR_ROUND_DURATION_SEC));
 $maskedDisplay = srMaskInstagramUsername($normalized);
